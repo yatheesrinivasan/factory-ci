@@ -1,5 +1,7 @@
 # factory-ci: Golden Path platform for C/C++
 
+> 📋 **Reviewers (BGSW technical assignment):** start with the **[submission summary](docs/submission/README.md)**. It maps every requirement to its location and links the CI evidence.
+
 Reusable CI building blocks for the Vehicle Motion Software Factory. One `uses:` line gives a C/C++ repository a complete, versioned pipeline. It configures and builds with CMake presets, runs CTest, publishes JUnit reports, runs cppcheck, and uploads artifacts with a traceability manifest.
 
 ```yaml
@@ -119,3 +121,4 @@ Changes to `.github/` and `actions/` require CODEOWNERS approval.
 - [ADR-0002: Thin template + declarative config instead of copied pipelines](docs/adr/0002-central-template-vs-project-flexibility.md)
 - [Governance, rollout and metrics](docs/governance.md)
 - [Embedded automotive extension](docs/embedded-extension.md)
+- [Submission summary + CI evidence](docs/submission/README.md)
