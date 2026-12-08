@@ -73,6 +73,7 @@ def main():
         "compiler": compiler_used(build_dir),
         "toolchain_image": env.get("FI_TOOLCHAIN_IMAGE") or "runner host",
         "pipeline_version": env.get("FI_FACTORY_REF", ""),
+        "pipeline_commit": first_line(git + ["rev-parse", "HEAD"], workspace / ".factory"),
         "run": f"{env.get('GITHUB_SERVER_URL', '')}/{env.get('GITHUB_REPOSITORY', '')}/actions/runs/{env.get('GITHUB_RUN_ID', '')}",
         "tests": tests,
         "artifacts": artifacts,

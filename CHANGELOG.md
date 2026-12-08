@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.1
+- `build-info.json` also records `pipeline_commit`, the exact factory-ci commit that built the artifact (`pipeline_version` alone can be the moving `v1`).
+
 ## 1.1.0
 - Simpler internals with no change to inputs or `factory.yaml` keys: shorter config parser, test report and build-info scripts.
 - Design docs merged into `docs/design.md`; module READMEs replaced by one table in the README.
