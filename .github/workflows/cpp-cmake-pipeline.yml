@@ -1,123 +1,91 @@
-# ─────────────────────────────────────────────────────────────────────────────
-# Reusable Golden Pipeline: C/C++ with CMake
-# ─────────────────────────────────────────────────────────────────────────────
-# CONSUMER USAGE (.github/workflows/ci.yml in the project repo):
+# Reusable CI pipeline for C/C++ projects built with CMake presets.
 #
+# Usage in a project's .github/workflows/ci.yml:
 #   jobs:
 #     ci:
 #       uses: yatheesrinivasan/factory-ci/.github/workflows/cpp-cmake-pipeline.yml@v1
 #
-# Project-specific behaviour lives in the consumer's factory.yaml, not here.
-# Stage order:  resolve config ─► build & test (matrix per preset) ─┐
-#                              └► static analysis ──────────────────┴► CI result
-# ─────────────────────────────────────────────────────────────────────────────
+# What to build is configured in the project's factory.yaml.
 name: cpp-cmake-pipeline
 
 on:
   workflow_call:
     inputs:
-      # ── Runner & config ────────────────────────────────────────────────────
       config_file:
-        description: 'Path of the Golden Path config file, relative to working_directory'
+        description: Config file, relative to working_directory
         type: string
-        required: false
-        default: 'factory.yaml'
+        default: factory.yaml
       working_directory:
-        description: 'Directory containing the CMake project (supports monorepos)'
+        description: Directory of the CMake project
         type: string
-        required: false
-        default: '.'
+        default: "."
       runner_labels:
-        description: 'JSON array of runner labels, e.g. ["self-hosted","linux","x64"]'
+        description: JSON list of runner labels
         type: string
-        required: false
         default: '["ubuntu-24.04"]'
       factory_ref:
-        description: 'Ref of factory-ci whose composite actions are used; keep equal to the @ref of this workflow'
+        description: Version of the factory-ci actions to use; keep it equal to the @ref of this workflow
         type: string
-        required: false
-        default: 'v1'
+        default: v1
       factory_repository:
-        description: 'Repository hosting the factory composite actions'
+        description: Repository that hosts the actions
         type: string
-        required: false
-        default: 'yatheesrinivasan/factory-ci'
-
-      # ── Hooks (escape hatches for project-specific steps) ──────────────────
+        default: yatheesrinivasan/factory-ci
       pre_build:
-        description: 'Bash commands run before configure/build'
+        description: Commands to run before the build
         type: string
-        required: false
-        default: ''
+        default: ""
       post_build:
-        description: 'Bash commands run after a successful build (e.g. size report)'
+        description: Commands to run after a successful build
         type: string
-        required: false
-        default: ''
+        default: ""
       post_test:
-        description: 'Bash commands run after tests, pass or fail'
+        description: Commands to run after the tests (also on failure)
         type: string
-        required: false
-        default: ''
+        default: ""
       post_finally:
-        description: 'Bash commands run unconditionally at the end of each build leg'
+        description: Commands to run at the end of every build job
         type: string
-        required: false
-        default: ''
-
-    outputs:
-      project_name:
-        description: 'project.name from factory.yaml'
-        value: ${{ jobs.config.outputs.project_name }}
-      presets:
-        description: 'JSON array of CMake presets that were built'
-        value: ${{ jobs.config.outputs.presets }}
+        default: ""
 
 permissions:
   contents: read
 
 jobs:
-  # ───────────────────────────────────────────────────────────────────────────
   config:
     name: Resolve config
     runs-on: ${{ fromJSON(inputs.runner_labels) }}
     timeout-minutes: 5
     outputs:
-      project_name:             ${{ steps.cfg.outputs.project_name }}
-      presets:                  ${{ steps.cfg.outputs.presets }}
-      toolchain_image:          ${{ steps.cfg.outputs.toolchain_image }}
-      test_enabled:             ${{ steps.cfg.outputs.test_enabled }}
-      test_timeout:             ${{ steps.cfg.outputs.test_timeout }}
-      static_analysis_enabled:  ${{ steps.cfg.outputs.static_analysis_enabled }}
-      static_analysis_paths:    ${{ steps.cfg.outputs.static_analysis_paths }}
+      project_name: ${{ steps.cfg.outputs.project_name }}
+      presets: ${{ steps.cfg.outputs.presets }}
+      toolchain_image: ${{ steps.cfg.outputs.toolchain_image }}
+      test_enabled: ${{ steps.cfg.outputs.test_enabled }}
+      test_timeout: ${{ steps.cfg.outputs.test_timeout }}
+      static_analysis_enabled: ${{ steps.cfg.outputs.static_analysis_enabled }}
+      static_analysis_paths: ${{ steps.cfg.outputs.static_analysis_paths }}
       static_analysis_includes: ${{ steps.cfg.outputs.static_analysis_includes }}
-      static_analysis_std:      ${{ steps.cfg.outputs.static_analysis_std }}
-      artifact_paths:           ${{ steps.cfg.outputs.artifact_paths }}
-      retention_days:           ${{ steps.cfg.outputs.retention_days }}
+      static_analysis_std: ${{ steps.cfg.outputs.static_analysis_std }}
+      artifact_paths: ${{ steps.cfg.outputs.artifact_paths }}
+      retention_days: ${{ steps.cfg.outputs.retention_days }}
     steps:
-      - name: Checkout project
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-
-      - name: Checkout factory actions (${{ inputs.factory_ref }})
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Checkout factory-ci actions
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           repository: ${{ inputs.factory_repository }}
-          ref:        ${{ inputs.factory_ref }}
-          path:       .factory
-
-      - name: Parse factory.yaml
-        id: cfg
+          ref: ${{ inputs.factory_ref }}
+          path: .factory
+      - id: cfg
         uses: ./.factory/actions/common/parse-factory-config
         with:
           config-file: ${{ inputs.working_directory }}/${{ inputs.config_file }}
 
-  # ───────────────────────────────────────────────────────────────────────────
   build-test:
     name: Build & test (${{ matrix.preset }})
     needs: config
     runs-on: ${{ fromJSON(inputs.runner_labels) }}
-    # Empty string = run directly on the runner; otherwise the pinned toolchain image
-    # (the same image the DevContainer uses → identical results locally and in CI).
+    # Empty image = build on the runner itself.
     container: ${{ needs.config.outputs.toolchain_image }}
     timeout-minutes: 30
     strategy:
@@ -129,17 +97,15 @@ jobs:
         shell: bash
         working-directory: ${{ inputs.working_directory }}
     steps:
-      - name: Checkout project
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          fetch-depth: 0   # full history + tags for the version in build-info.json
-
-      - name: Checkout factory actions (${{ inputs.factory_ref }})
+          fetch-depth: 0  # tags are needed for the version in build-info.json
+      - name: Checkout factory-ci actions
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           repository: ${{ inputs.factory_repository }}
-          ref:        ${{ inputs.factory_ref }}
-          path:       .factory
+          ref: ${{ inputs.factory_ref }}
+          path: .factory
 
       - name: pre_build hook
         if: inputs.pre_build != ''
@@ -149,68 +115,64 @@ jobs:
         id: build
         uses: ./.factory/actions/cpp-cmake/configure-build
         with:
-          preset:            ${{ matrix.preset }}
+          preset: ${{ matrix.preset }}
           working-directory: ${{ inputs.working_directory }}
 
       - name: post_build hook
         if: inputs.post_build != ''
         run: ${{ inputs.post_build }}
         env:
-          FACTORY_PRESET:    ${{ matrix.preset }}
+          FACTORY_PRESET: ${{ matrix.preset }}
           FACTORY_BUILD_DIR: ${{ steps.build.outputs.build-dir }}
 
       - name: Unit tests
-        id: test
         if: needs.config.outputs.test_enabled == 'true'
         uses: ./.factory/actions/cpp-cmake/test
         with:
-          preset:            ${{ matrix.preset }}
+          preset: ${{ matrix.preset }}
           working-directory: ${{ inputs.working_directory }}
-          build-dir:         ${{ steps.build.outputs.build-dir }}
-          timeout-seconds:   ${{ needs.config.outputs.test_timeout }}
+          timeout-seconds: ${{ needs.config.outputs.test_timeout }}
 
+      # The steps below run even when tests fail, so the results are always visible.
       - name: Test report
         if: always() && steps.build.outcome == 'success' && needs.config.outputs.test_enabled == 'true'
         uses: ./.factory/actions/common/test-report
         with:
-          junit-file: ${{ inputs.working_directory }}/${{ steps.build.outputs.build-dir }}/junit.xml
-          title:      'Tests: ${{ matrix.preset }}'
+          junit-file: ${{ inputs.working_directory }}/build/${{ matrix.preset }}/junit.xml
+          title: Tests (${{ matrix.preset }})
 
       - name: post_test hook
         if: always() && inputs.post_test != ''
         run: ${{ inputs.post_test }}
         env:
-          FACTORY_PRESET:    ${{ matrix.preset }}
+          FACTORY_PRESET: ${{ matrix.preset }}
           FACTORY_BUILD_DIR: ${{ steps.build.outputs.build-dir }}
 
-      - name: Build info (traceability manifest)
-        if: always() && steps.build.outcome != 'skipped'
+      - name: Build info
+        if: always() && steps.build.outcome == 'success'
         uses: ./.factory/actions/common/build-info
         with:
-          project-name:      ${{ needs.config.outputs.project_name }}
-          preset:            ${{ matrix.preset }}
+          project-name: ${{ needs.config.outputs.project_name }}
+          preset: ${{ matrix.preset }}
           working-directory: ${{ inputs.working_directory }}
-          build-dir:         build/${{ matrix.preset }}
-          config-file:       ${{ inputs.working_directory }}/${{ inputs.config_file }}
-          artifact-paths:    ${{ needs.config.outputs.artifact_paths }}
-          toolchain-image:   ${{ needs.config.outputs.toolchain_image }}
-          factory-ref:       ${{ inputs.factory_ref }}
-          output-dir:        .factory-out/${{ matrix.preset }}
+          build-dir: build/${{ matrix.preset }}
+          output-dir: .factory-out/${{ matrix.preset }}
+          artifact-paths: ${{ needs.config.outputs.artifact_paths }}
+          toolchain-image: ${{ needs.config.outputs.toolchain_image }}
+          factory-ref: ${{ inputs.factory_ref }}
 
       - name: Upload artifacts
-        if: always() && steps.build.outcome != 'skipped'
+        if: always() && steps.build.outcome == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name:              ${{ needs.config.outputs.project_name }}-${{ matrix.preset }}
-          path:              .factory-out/${{ matrix.preset }}
-          retention-days:    ${{ fromJSON(needs.config.outputs.retention_days) }}
-          if-no-files-found: warn
+          name: ${{ needs.config.outputs.project_name }}-${{ matrix.preset }}
+          path: .factory-out/${{ matrix.preset }}
+          retention-days: ${{ fromJSON(needs.config.outputs.retention_days) }}
 
       - name: post_finally hook
         if: always() && inputs.post_finally != ''
         run: ${{ inputs.post_finally }}
 
-  # ───────────────────────────────────────────────────────────────────────────
   static-analysis:
     name: Static analysis
     needs: config
@@ -219,26 +181,21 @@ jobs:
     container: ${{ needs.config.outputs.toolchain_image }}
     timeout-minutes: 15
     steps:
-      - name: Checkout project
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-
-      - name: Checkout factory actions (${{ inputs.factory_ref }})
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Checkout factory-ci actions
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           repository: ${{ inputs.factory_repository }}
-          ref:        ${{ inputs.factory_ref }}
-          path:       .factory
-
-      - name: cppcheck
-        uses: ./.factory/actions/cpp-cmake/static-analysis
+          ref: ${{ inputs.factory_ref }}
+          path: .factory
+      - uses: ./.factory/actions/cpp-cmake/static-analysis
         with:
           working-directory: ${{ inputs.working_directory }}
-          paths:             ${{ needs.config.outputs.static_analysis_paths }}
-          include-dirs:      ${{ needs.config.outputs.static_analysis_includes }}
-          std:               ${{ needs.config.outputs.static_analysis_std }}
+          paths: ${{ needs.config.outputs.static_analysis_paths }}
+          include-dirs: ${{ needs.config.outputs.static_analysis_includes }}
+          std: ${{ needs.config.outputs.static_analysis_std }}
 
-  # ───────────────────────────────────────────────────────────────────────────
-  # One stable check name for branch rulesets, independent of the preset matrix.
+  # A single check name for branch protection, independent of the preset list.
   ci-result:
     name: CI result
     if: always()
@@ -246,28 +203,13 @@ jobs:
     runs-on: ${{ fromJSON(inputs.runner_labels) }}
     timeout-minutes: 5
     steps:
-      - name: Aggregate results
-        shell: bash
+      - shell: bash
         env:
-          CONFIG:   ${{ needs.config.result }}
-          BUILD:    ${{ needs.build-test.result }}
-          ANALYSIS: ${{ needs.static-analysis.result }}
+          RESULTS: ${{ needs.config.result }} ${{ needs.build-test.result }} ${{ needs.static-analysis.result }}
+          BUILD: ${{ needs.build-test.result }}
         run: |
-          {
-            echo "## Golden Pipeline result"
-            echo "| Stage | Result |"
-            echo "|---|---|"
-            echo "| Resolve config | $CONFIG |"
-            echo "| Build & test | $BUILD |"
-            echo "| Static analysis | $ANALYSIS |"
-          } >> "$GITHUB_STEP_SUMMARY"
-          for r in "$CONFIG" "$BUILD" "$ANALYSIS"; do
-            if [[ "$r" == "failure" || "$r" == "cancelled" ]]; then
-              echo "::error title=Golden Pipeline::One or more stages failed (config=$CONFIG, build-test=$BUILD, static-analysis=$ANALYSIS)"
-              exit 1
-            fi
-          done
-          if [[ "$BUILD" != "success" ]]; then
-            echo "::error title=Golden Pipeline::Build & test did not run ($BUILD)"
+          echo "config / build-test / static-analysis: $RESULTS"
+          if [[ "$RESULTS" == *failure* || "$RESULTS" == *cancelled* || "$BUILD" != "success" ]]; then
+            echo "::error::CI failed ($RESULTS)"
             exit 1
           fi

@@ -1,7 +1,5 @@
-# BVT (build verification test) for the platform itself.
-# Every change to factory-ci runs (1) lint + unit tests of the scripts and (2) the real gold
-# pipeline against canary projects in bvt/, using THIS commit's composite actions.
-# A change must pass here before it is tagged and rolled out to consumers.
+# Self-test for factory-ci: lint, script tests, and the real pipeline on bvt/hello-lib
+# (on the runner and in the toolchain container) using the actions from this commit.
 name: bvt
 
 on:
@@ -33,7 +31,7 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Unit tests (parse-factory-config, test-report, build-info)
+      - name: Script tests
         shell: bash
         run: |
           python -m pip install --quiet -r actions/common/parse-factory-config/requirements.txt

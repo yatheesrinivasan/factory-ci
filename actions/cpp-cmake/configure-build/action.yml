@@ -1,63 +1,45 @@
-name: 'CMake configure & build'
-description: 'Configure and build one CMake preset with Ninja, installing missing build tools on demand.'
+name: CMake configure and build
+description: Configure and build one CMake preset (the same commands a developer runs).
 
 inputs:
   preset:
-    description: 'CMake configure/build preset name (must exist in CMakePresets.json)'
+    description: Configure/build preset from CMakePresets.json
     required: true
   working-directory:
-    description: 'Directory containing CMakePresets.json'
-    required: false
-    default: '.'
+    description: Directory containing CMakePresets.json
+    default: "."
 
 outputs:
   build-dir:
-    description: 'Build directory relative to working-directory (contract: build/<preset>)'
+    description: build/<preset>, relative to working-directory
     value: ${{ steps.build.outputs.build-dir }}
 
 runs:
   using: composite
   steps:
-    - name: Ensure build tools
+    - name: Install missing tools (runner host only)
       shell: bash
       run: |
         missing=()
         command -v cmake >/dev/null || missing+=(cmake)
         command -v ninja >/dev/null || missing+=(ninja-build)
-        command -v g++   >/dev/null || missing+=(build-essential)
         if (( ${#missing[@]} )); then
-          echo "::notice title=configure-build::Installing missing tools: ${missing[*]} (bake them into the toolchain image to save time)"
           SUDO=$(command -v sudo || true)
-          # Try the runner's cached package lists first; a full apt-get update can take minutes.
-          $SUDO apt-get install -y -qq --no-install-recommends "${missing[@]}" \
-            || { $SUDO apt-get update -qq && $SUDO apt-get install -y -qq --no-install-recommends "${missing[@]}"; }
+          # The cached package lists are usually enough; apt-get update alone can take minutes.
+          $SUDO apt-get install -y -qq "${missing[@]}" || { $SUDO apt-get update -qq && $SUDO apt-get install -y -qq "${missing[@]}"; }
         fi
 
-    - name: Configure & build (${{ inputs.preset }})
-      id: build
+    - id: build
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       env:
         PRESET: ${{ inputs.preset }}
       run: |
         set -euo pipefail
-        echo "::group::Tool versions"
-        cmake --version | head -n1
-        ninja --version
-        echo "::endgroup::"
-
-        echo "::group::Configure ($PRESET)"
         cmake --preset "$PRESET"
-        echo "::endgroup::"
-
-        echo "::group::Build ($PRESET)"
         cmake --build --preset "$PRESET"
-        echo "::endgroup::"
-
-        build_dir="build/$PRESET"
-        if [[ ! -d "$build_dir" ]]; then
-          echo "::error title=configure-build::Expected build directory '$build_dir'. Presets must set binaryDir to \${sourceDir}/build/\${presetName}."
+        if [[ ! -d "build/$PRESET" ]]; then
+          echo "::error::Preset $PRESET must use binaryDir \${sourceDir}/build/\${presetName}"
           exit 1
         fi
-        echo "build-dir=$build_dir" >> "$GITHUB_OUTPUT"
-        echo "Build OK: $PRESET → $build_dir"
+        echo "build-dir=build/$PRESET" >> "$GITHUB_OUTPUT"

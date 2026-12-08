@@ -1,6 +1,6 @@
 # Factory toolchain image: host C/C++ toolchain shared by DevContainers and CI.
 # One image, one version → identical compiler/CMake/analysis tools on laptops and runners.
-# Embedded targets add images per cross-compiler (see docs/embedded-extension.md).
+# Embedded targets add images per cross-compiler (see docs/design.md).
 FROM ubuntu:24.04
 
 ARG DEBIAN_FRONTEND=noninteractive

@@ -1,20 +1,18 @@
-name: 'Test report'
-description: 'Publish a JUnit XML report as a job-summary table plus one error annotation per failed test.'
+name: Test report
+description: Summarise a JUnit XML file in the job summary and annotate failed tests.
 
 inputs:
   junit-file:
-    description: 'Path to the JUnit XML file (relative to the workspace)'
+    description: JUnit XML path, relative to the workspace
     required: true
   title:
-    description: 'Heading used in the job summary'
-    required: false
-    default: 'Test results'
+    description: Heading in the job summary
+    default: Tests
 
 runs:
   using: composite
   steps:
-    - name: Summarise ${{ inputs.junit-file }}
-      shell: bash
+    - shell: bash
       env:
         JUNIT: ${{ inputs.junit-file }}
         TITLE: ${{ inputs.title }}

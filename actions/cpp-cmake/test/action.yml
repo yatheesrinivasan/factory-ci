@@ -1,45 +1,25 @@
-name: 'CTest run'
-description: 'Run the CTest preset, write a JUnit report and fail the step when any test fails.'
+name: CTest
+description: Run the CTest preset, write junit.xml and fail when any test fails.
 
 inputs:
   preset:
-    description: 'CTest test preset name'
+    description: Test preset from CMakePresets.json
     required: true
   working-directory:
-    description: 'Directory containing CMakePresets.json'
-    required: false
-    default: '.'
-  build-dir:
-    description: 'Build directory relative to working-directory (output of configure-build)'
-    required: true
+    description: Directory containing CMakePresets.json
+    default: "."
   timeout-seconds:
-    description: 'Per-test timeout'
-    required: false
-    default: '300'
-
-outputs:
-  junit-file:
-    description: 'Path of the JUnit XML report, relative to working-directory'
-    value: ${{ steps.ctest.outputs.junit-file }}
+    description: Per-test timeout
+    default: "300"
 
 runs:
   using: composite
   steps:
-    - name: CTest (${{ inputs.preset }})
-      id: ctest
-      shell: bash
+    - shell: bash
       working-directory: ${{ inputs.working-directory }}
       env:
-        PRESET:    ${{ inputs.preset }}
-        BUILD_DIR: ${{ inputs.build-dir }}
-        TIMEOUT:   ${{ inputs.timeout-seconds }}
+        PRESET: ${{ inputs.preset }}
+        TIMEOUT: ${{ inputs.timeout-seconds }}
       run: |
-        set -uo pipefail
-        echo "junit-file=$BUILD_DIR/junit.xml" >> "$GITHUB_OUTPUT"
-        # --output-junit is resolved relative to the build directory.
+        # junit.xml is written relative to the build directory (build/<preset>/junit.xml).
         ctest --preset "$PRESET" --output-junit junit.xml --timeout "$TIMEOUT"
-        rc=$?
-        if (( rc != 0 )); then
-          echo "::error title=Unit tests::CTest reported failures for preset '$PRESET' (exit $rc). See the test report in the job summary."
-        fi
-        exit $rc

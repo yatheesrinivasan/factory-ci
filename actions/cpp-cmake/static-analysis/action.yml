@@ -1,63 +1,36 @@
-name: 'cppcheck static analysis'
-description: 'Run cppcheck on project sources and surface findings as pull-request annotations; fails on any finding.'
+name: cppcheck
+description: Run cppcheck and report findings as annotations on the pull request. Fails on any finding.
 
 inputs:
-  working-directory:
-    description: 'Project directory'
-    required: false
-    default: '.'
-  paths:
-    description: 'Space-separated source paths to analyse'
-    required: false
-    default: 'src'
-  include-dirs:
-    description: 'Space-separated include directories'
-    required: false
-    default: 'include'
-  std:
-    description: 'Language standard passed to cppcheck (e.g. c11, c++17)'
-    required: false
-    default: 'c11'
+  working-directory: { description: Project directory, default: "." }
+  paths:             { description: Space-separated source paths, default: src }
+  include-dirs:      { description: Space-separated include directories, default: include }
+  std:               { description: Language standard, e.g. c11 or c++17, default: c11 }
 
 runs:
   using: composite
   steps:
-    - name: Ensure cppcheck
+    - name: Install cppcheck (runner host only)
       shell: bash
       run: |
         if ! command -v cppcheck >/dev/null; then
           SUDO=$(command -v sudo || true)
-          # Try the runner's cached package lists first; a full apt-get update can take minutes.
-          $SUDO apt-get install -y -qq --no-install-recommends cppcheck \
-            || { $SUDO apt-get update -qq && $SUDO apt-get install -y -qq --no-install-recommends cppcheck; }
+          $SUDO apt-get install -y -qq cppcheck || { $SUDO apt-get update -qq && $SUDO apt-get install -y -qq cppcheck; }
         fi
-        cppcheck --version
 
-    - name: cppcheck
-      shell: bash
+    - shell: bash
       working-directory: ${{ inputs.working-directory }}
       env:
-        PATHS:    ${{ inputs.paths }}
+        PATHS: ${{ inputs.paths }}
         INCLUDES: ${{ inputs.include-dirs }}
-        STD:      ${{ inputs.std }}
-        WD:       ${{ inputs.working-directory }}
+        STD: ${{ inputs.std }}
+        PREFIX: ${{ inputs.working-directory != '.' && format('{0}/', inputs.working-directory) || '' }}
       run: |
-        set -uo pipefail
-        inc_args=()
-        for d in $INCLUDES; do inc_args+=("-I" "$d"); done
-        # Template emits GitHub annotation commands; file paths are made workspace-relative.
-        prefix=""; [[ "$WD" != "." ]] && prefix="$WD/"
+        includes=()
+        for dir in $INCLUDES; do includes+=(-I "$dir"); done
+        # The template turns every finding into a GitHub annotation on the right file and line.
         # shellcheck disable=SC2086
-        cppcheck --enable=warning,style,performance,portability \
-                 --std="$STD" --inline-suppr --error-exitcode=1 --quiet \
-                 --suppress=missingIncludeSystem \
-                 "${inc_args[@]}" \
-                 --template="::error file=${prefix}{file},line={line},title=cppcheck {id}::{severity}: {message}" \
-                 $PATHS 2>&1
-        rc=$?
-        if (( rc == 0 )); then
-          echo "### cppcheck: no findings ✅" >> "$GITHUB_STEP_SUMMARY"
-        else
-          echo "### cppcheck: findings reported ❌ (see annotations)" >> "$GITHUB_STEP_SUMMARY"
-        fi
-        exit $rc
+        cppcheck --enable=warning,style,performance,portability --std="$STD" \
+          --inline-suppr --error-exitcode=1 --quiet --suppress=missingIncludeSystem "${includes[@]}" \
+          --template="::error file=${PREFIX}{file},line={line},title=cppcheck {id}::{message}" \
+          $PATHS
