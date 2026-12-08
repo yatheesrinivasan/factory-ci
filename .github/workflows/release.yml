@@ -1,0 +1,34 @@
+# Release: pushing tag vX.Y.Z moves the major tag vX to the same commit and creates a GitHub release.
+# Consumers pinned to @vX get the update; consumers pinned to @vX.Y.Z or a SHA are unaffected.
+name: release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Move major tag and publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG:      ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          major="${TAG%%.*}"
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -f "$major" "$TAG^{commit}"
+          git push -f origin "refs/tags/$major"
+          gh release create "$TAG" --title "$TAG" --generate-notes --verify-tag
+          echo "Released $TAG and moved $major → $(git rev-parse --short "$TAG^{commit}")" >> "$GITHUB_STEP_SUMMARY"

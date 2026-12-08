@@ -1,0 +1,45 @@
+name: 'CTest run'
+description: 'Run the CTest preset, write a JUnit report and fail the step when any test fails.'
+
+inputs:
+  preset:
+    description: 'CTest test preset name'
+    required: true
+  working-directory:
+    description: 'Directory containing CMakePresets.json'
+    required: false
+    default: '.'
+  build-dir:
+    description: 'Build directory relative to working-directory (output of configure-build)'
+    required: true
+  timeout-seconds:
+    description: 'Per-test timeout'
+    required: false
+    default: '300'
+
+outputs:
+  junit-file:
+    description: 'Path of the JUnit XML report, relative to working-directory'
+    value: ${{ steps.ctest.outputs.junit-file }}
+
+runs:
+  using: composite
+  steps:
+    - name: CTest (${{ inputs.preset }})
+      id: ctest
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        PRESET:    ${{ inputs.preset }}
+        BUILD_DIR: ${{ inputs.build-dir }}
+        TIMEOUT:   ${{ inputs.timeout-seconds }}
+      run: |
+        set -uo pipefail
+        echo "junit-file=$BUILD_DIR/junit.xml" >> "$GITHUB_OUTPUT"
+        # --output-junit is resolved relative to the build directory.
+        ctest --preset "$PRESET" --output-junit junit.xml --timeout "$TIMEOUT"
+        rc=$?
+        if (( rc != 0 )); then
+          echo "::error title=Unit tests::CTest reported failures for preset '$PRESET' (exit $rc). See the test report in the job summary."
+        fi
+        exit $rc

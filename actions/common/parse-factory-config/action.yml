@@ -1,0 +1,62 @@
+name: 'Parse factory config'
+description: 'Validate factory.yaml, apply platform defaults and expose one output per pipeline setting.'
+
+inputs:
+  config-file:
+    description: 'Path to factory.yaml (relative to the workspace)'
+    required: false
+    default: 'factory.yaml'
+
+outputs:
+  project_name:
+    description: 'project.name'
+    value: ${{ steps.parse.outputs.project_name }}
+  presets:
+    description: 'build.presets as a compact JSON array (drives the build matrix)'
+    value: ${{ steps.parse.outputs.presets }}
+  toolchain_image:
+    description: 'build.toolchainImage; empty means "run on the runner host"'
+    value: ${{ steps.parse.outputs.toolchain_image }}
+  test_enabled:
+    description: 'test.enabled as "true"/"false"'
+    value: ${{ steps.parse.outputs.test_enabled }}
+  test_timeout:
+    description: 'test.timeoutSeconds'
+    value: ${{ steps.parse.outputs.test_timeout }}
+  static_analysis_enabled:
+    description: 'staticAnalysis.enabled as "true"/"false"'
+    value: ${{ steps.parse.outputs.static_analysis_enabled }}
+  static_analysis_paths:
+    description: 'staticAnalysis.paths, space separated'
+    value: ${{ steps.parse.outputs.static_analysis_paths }}
+  static_analysis_includes:
+    description: 'staticAnalysis.includeDirs, space separated'
+    value: ${{ steps.parse.outputs.static_analysis_includes }}
+  static_analysis_std:
+    description: 'staticAnalysis.std'
+    value: ${{ steps.parse.outputs.static_analysis_std }}
+  artifact_paths:
+    description: 'artifacts.paths as a compact JSON array of globs'
+    value: ${{ steps.parse.outputs.artifact_paths }}
+  retention_days:
+    description: 'artifacts.retentionDays'
+    value: ${{ steps.parse.outputs.retention_days }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+      with:
+        python-version: '3.12'
+
+    - name: Install parser dependencies
+      shell: bash
+      run: python -m pip install --quiet --disable-pip-version-check -r "${{ github.action_path }}/requirements.txt"
+
+    - name: Validate and resolve
+      id: parse
+      shell: bash
+      env:
+        FACTORY_CONFIG_FILE: ${{ inputs.config-file }}
+      run: python "${{ github.action_path }}/parse_config.py" "$FACTORY_CONFIG_FILE"

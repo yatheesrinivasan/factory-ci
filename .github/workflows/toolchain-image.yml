@@ -1,0 +1,45 @@
+# Publishes the toolchain image to GHCR when toolchain/ changes on main.
+# Tags: <full version> (immutable, what consumers pin), <major> (moving), sha-<short>.
+name: toolchain-image
+
+on:
+  push:
+    branches: [main]
+    paths: ['toolchain/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Build and push
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTOR:    ${{ github.actor }}
+          OWNER:    ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          version=$(tr -d '[:space:]' < toolchain/VERSION)
+          major=${version%%.*}
+          image="ghcr.io/${OWNER,,}/factory-toolchain"
+          if docker manifest inspect "$image:$version" >/dev/null 2>&1; then
+            echo "::error title=toolchain::$image:$version already exists. Bump toolchain/VERSION, published versions are immutable."
+            exit 1
+          fi
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          docker build --build-arg TOOLCHAIN_VERSION="$version" \
+            -t "$image:$version" -t "$image:$major" -t "$image:sha-${GITHUB_SHA::7}" toolchain
+          docker run --rm "$image:$version" bash -c 'gcc --version | head -1; clang --version | head -1; cmake --version | head -1; cppcheck --version'
+          docker push --all-tags "$image"
+          {
+            echo "### Published \`$image:$version\`"
+            echo "Pin this exact tag in factory.yaml (build.toolchainImage) and .devcontainer/devcontainer.json."
+          } >> "$GITHUB_STEP_SUMMARY"

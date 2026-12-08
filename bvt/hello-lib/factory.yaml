@@ -1,0 +1,17 @@
+# Canary project for the platform BVT: exercises matrix, tests, static analysis and artifacts.
+version: 1
+project:
+  name: bvt-hello-lib
+build:
+  presets: [bvt-gcc, bvt-clang]
+test:
+  timeoutSeconds: 60
+staticAnalysis:
+  enabled: true
+  paths: [src]
+  includeDirs: [include]
+  std: c11
+artifacts:
+  paths:
+    - build/{preset}/libhello.a
+  retentionDays: 3

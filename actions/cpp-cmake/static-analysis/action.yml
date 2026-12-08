@@ -1,0 +1,62 @@
+name: 'cppcheck static analysis'
+description: 'Run cppcheck on project sources and surface findings as pull-request annotations; fails on any finding.'
+
+inputs:
+  working-directory:
+    description: 'Project directory'
+    required: false
+    default: '.'
+  paths:
+    description: 'Space-separated source paths to analyse'
+    required: false
+    default: 'src'
+  include-dirs:
+    description: 'Space-separated include directories'
+    required: false
+    default: 'include'
+  std:
+    description: 'Language standard passed to cppcheck (e.g. c11, c++17)'
+    required: false
+    default: 'c11'
+
+runs:
+  using: composite
+  steps:
+    - name: Ensure cppcheck
+      shell: bash
+      run: |
+        if ! command -v cppcheck >/dev/null; then
+          SUDO=$(command -v sudo || true)
+          $SUDO apt-get update -qq
+          $SUDO apt-get install -y -qq --no-install-recommends cppcheck
+        fi
+        cppcheck --version
+
+    - name: cppcheck
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        PATHS:    ${{ inputs.paths }}
+        INCLUDES: ${{ inputs.include-dirs }}
+        STD:      ${{ inputs.std }}
+        WD:       ${{ inputs.working-directory }}
+      run: |
+        set -uo pipefail
+        inc_args=()
+        for d in $INCLUDES; do inc_args+=("-I" "$d"); done
+        # Template emits GitHub annotation commands; file paths are made workspace-relative.
+        prefix=""; [[ "$WD" != "." ]] && prefix="$WD/"
+        # shellcheck disable=SC2086
+        cppcheck --enable=warning,style,performance,portability \
+                 --std="$STD" --inline-suppr --error-exitcode=1 --quiet \
+                 --suppress=missingIncludeSystem \
+                 "${inc_args[@]}" \
+                 --template="::error file=${prefix}{file},line={line},title=cppcheck {id}::{severity}: {message}" \
+                 $PATHS 2>&1
+        rc=$?
+        if (( rc == 0 )); then
+          echo "### cppcheck: no findings ✅" >> "$GITHUB_STEP_SUMMARY"
+        else
+          echo "### cppcheck: findings reported ❌ (see annotations)" >> "$GITHUB_STEP_SUMMARY"
+        fi
+        exit $rc

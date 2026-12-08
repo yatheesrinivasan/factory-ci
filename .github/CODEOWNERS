@@ -1,0 +1,5 @@
+# Platform team owns the pipeline, modules and toolchain; changes need their review.
+*                @yatheesrinivasan
+/.github/        @yatheesrinivasan
+/actions/        @yatheesrinivasan
+/toolchain/      @yatheesrinivasan

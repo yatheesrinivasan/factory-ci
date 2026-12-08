@@ -1,0 +1,52 @@
+# BVT (build verification test) for the platform itself.
+# Every change to factory-ci runs (1) lint + unit tests of the scripts and (2) the real gold
+# pipeline against canary projects in bvt/, using THIS commit's composite actions.
+# A change must pass here before it is tagged and rolled out to consumers.
+name: bvt
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bvt-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-and-unit:
+    name: Lint workflows + unit-test scripts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: actionlint
+        shell: bash
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Unit tests (parse-factory-config, test-report, build-info)
+        shell: bash
+        run: |
+          python -m pip install --quiet -r actions/common/parse-factory-config/requirements.txt
+          python -m unittest discover -s tests -v
+
+  canary-hello-lib:
+    name: Canary (bvt/hello-lib)
+    needs: lint-and-unit
+    uses: ./.github/workflows/cpp-cmake-pipeline.yml
+    with:
+      working_directory:  bvt/hello-lib
+      factory_repository: ${{ github.repository }}
+      factory_ref:        ${{ github.sha }}
+      post_build: |
+        echo "Hook check: preset=$FACTORY_PRESET build_dir=$FACTORY_BUILD_DIR"
+        test -f "$FACTORY_BUILD_DIR/libhello.a"

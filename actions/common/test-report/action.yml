@@ -1,0 +1,21 @@
+name: 'Test report'
+description: 'Publish a JUnit XML report as a job-summary table plus one error annotation per failed test.'
+
+inputs:
+  junit-file:
+    description: 'Path to the JUnit XML file (relative to the workspace)'
+    required: true
+  title:
+    description: 'Heading used in the job summary'
+    required: false
+    default: 'Test results'
+
+runs:
+  using: composite
+  steps:
+    - name: Summarise ${{ inputs.junit-file }}
+      shell: bash
+      env:
+        JUNIT: ${{ inputs.junit-file }}
+        TITLE: ${{ inputs.title }}
+      run: python3 "${{ github.action_path }}/junit_summary.py" "$JUNIT" "$TITLE"

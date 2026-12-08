@@ -1,0 +1,21 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}"
+    },
+    { "name": "bvt-gcc",   "inherits": "base", "cacheVariables": { "CMAKE_C_COMPILER": "gcc",   "CMAKE_BUILD_TYPE": "Debug" } },
+    { "name": "bvt-clang", "inherits": "base", "cacheVariables": { "CMAKE_C_COMPILER": "clang", "CMAKE_BUILD_TYPE": "Release" } }
+  ],
+  "buildPresets": [
+    { "name": "bvt-gcc",   "configurePreset": "bvt-gcc" },
+    { "name": "bvt-clang", "configurePreset": "bvt-clang" }
+  ],
+  "testPresets": [
+    { "name": "bvt-gcc",   "configurePreset": "bvt-gcc",   "output": { "outputOnFailure": true } },
+    { "name": "bvt-clang", "configurePreset": "bvt-clang", "output": { "outputOnFailure": true } }
+  ]
+}

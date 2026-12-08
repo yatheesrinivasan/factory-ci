@@ -1,0 +1,58 @@
+name: 'Build info'
+description: 'Stage build artifacts and write build-info.json linking source, build configuration, artifacts and test evidence.'
+
+inputs:
+  project-name:
+    description: 'Project name (from factory.yaml)'
+    required: true
+  preset:
+    description: 'CMake preset of this build leg'
+    required: true
+  build-dir:
+    description: 'Build directory relative to working-directory'
+    required: true
+  output-dir:
+    description: 'Staging directory (relative to the workspace) that will be uploaded'
+    required: true
+  working-directory:
+    description: 'Project directory'
+    required: false
+    default: '.'
+  config-file:
+    description: 'factory.yaml path (relative to the workspace); its sha256 is recorded'
+    required: false
+    default: 'factory.yaml'
+  artifact-paths:
+    description: 'JSON array of globs (relative to working-directory) to stage as artifacts'
+    required: false
+    default: '[]'
+  toolchain-image:
+    description: 'Container image used for the build (empty = runner host)'
+    required: false
+    default: ''
+  factory-ref:
+    description: 'factory-ci ref that produced this build (pipeline version)'
+    required: false
+    default: ''
+
+outputs:
+  manifest:
+    description: 'Path of the generated build-info.json'
+    value: ${{ inputs.output-dir }}/build-info.json
+
+runs:
+  using: composite
+  steps:
+    - name: Write build-info.json
+      shell: bash
+      env:
+        FI_PROJECT_NAME:      ${{ inputs.project-name }}
+        FI_PRESET:            ${{ inputs.preset }}
+        FI_BUILD_DIR:         ${{ inputs.build-dir }}
+        FI_OUTPUT_DIR:        ${{ inputs.output-dir }}
+        FI_WORKING_DIRECTORY: ${{ inputs.working-directory }}
+        FI_CONFIG_FILE:       ${{ inputs.config-file }}
+        FI_ARTIFACT_PATHS:    ${{ inputs.artifact-paths }}
+        FI_TOOLCHAIN_IMAGE:   ${{ inputs.toolchain-image }}
+        FI_FACTORY_REF:       ${{ inputs.factory-ref }}
+      run: python3 "${{ github.action_path }}/build_info.py"
