@@ -1,0 +1,19 @@
+# Canary for container mode: same project, built inside the published toolchain image.
+# Guards against regressions that only appear in container jobs (e.g. host-only paths).
+version: 1
+project:
+  name: bvt-hello-lib-container
+build:
+  presets: [bvt-gcc]
+  toolchainImage: ghcr.io/yatheesrinivasan/factory-toolchain:1.0.0
+test:
+  timeoutSeconds: 60
+staticAnalysis:
+  enabled: true
+  paths: [src]
+  includeDirs: [include]
+  std: c11
+artifacts:
+  paths:
+    - build/{preset}/libhello.a
+  retentionDays: 3

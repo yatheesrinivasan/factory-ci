@@ -50,3 +50,13 @@ jobs:
       post_build: |
         echo "Hook check: preset=$FACTORY_PRESET build_dir=$FACTORY_BUILD_DIR"
         test -f "$FACTORY_BUILD_DIR/libhello.a"
+
+  canary-hello-lib-container:
+    name: Canary in toolchain container (bvt/hello-lib)
+    needs: lint-and-unit
+    uses: ./.github/workflows/cpp-cmake-pipeline.yml
+    with:
+      working_directory:  bvt/hello-lib
+      config_file:        factory-container.yaml
+      factory_repository: ${{ github.repository }}
+      factory_ref:        ${{ github.sha }}

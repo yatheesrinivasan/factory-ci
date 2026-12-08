@@ -55,4 +55,4 @@ runs:
         FI_ARTIFACT_PATHS:    ${{ inputs.artifact-paths }}
         FI_TOOLCHAIN_IMAGE:   ${{ inputs.toolchain-image }}
         FI_FACTORY_REF:       ${{ inputs.factory-ref }}
-      run: python3 "${{ github.action_path }}/build_info.py"
+      run: python3 "$GITHUB_ACTION_PATH/build_info.py"
