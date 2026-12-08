@@ -1,23 +1,18 @@
-# CI run evidence (GitHub Actions)
+# CI runs (GitHub Actions)
 
-All runs are public on github.com/yatheesrinivasan. Recorded on 2026-12-08.
+All runs are public. Current version: factory-ci **v1.1.0**.
 
 | Run | Result | Link |
 |---|---|---|
-| factory-ci **BVT** on `main`: lint + 11 unit tests + canary on runner host (gcc, clang, cppcheck) + canary in toolchain container | ✅ | https://github.com/yatheesrinivasan/factory-ci/actions/runs/48114138082 |
-| factory-ci **toolchain-image** publish → `ghcr.io/yatheesrinivasan/factory-toolchain:1.0.0` (public) | ✅ | https://github.com/yatheesrinivasan/factory-ci/actions/runs/48110577561 |
-| factory-ci **release `v1.0.0`** (moves `v1`) | ✅ | https://github.com/yatheesrinivasan/factory-ci/actions/runs/48113268537 |
-| factory-ci **release `v1.0.1`** (container-mode fix; moves `v1`) | ✅ | https://github.com/yatheesrinivasan/factory-ci/actions/runs/48114767712 |
-| cpp-golden-path-template on `main` with `@v1` → v1.0.1 (container build, 2 presets + cppcheck, artifacts `ringbuf-*`) | ✅ | https://github.com/yatheesrinivasan/cpp-golden-path-template/actions/runs/48114821496 |
-| cpp-golden-path-template **PR #1 `demo/failing-test`**: failing unit test → `Unit tests` fails (ctest exit 8) → `CI result` red | ❌ (intended) | https://github.com/yatheesrinivasan/cpp-golden-path-template/pull/1 · run https://github.com/yatheesrinivasan/cpp-golden-path-template/actions/runs/48115300357 |
-| cpp-sample-consumer on `main` pinned `@v1.0.1` (runner host, gcc-release + clang-debug + cppcheck, artifacts `crc-tool-*`, size-report hook) | ✅ | https://github.com/yatheesrinivasan/cpp-sample-consumer/actions/runs/48115392640 |
+| factory-ci self-test: lint, script tests, pipeline on `bvt/hello-lib` on the runner and in the toolchain container | passed | https://github.com/yatheesrinivasan/factory-ci/actions/runs/48127075846 |
+| factory-ci release `v1.1.0` (moves `v1`) | passed | https://github.com/yatheesrinivasan/factory-ci/actions/runs/48127409591 |
+| factory-ci toolchain image `ghcr.io/yatheesrinivasan/factory-toolchain:1.0.0` | passed | https://github.com/yatheesrinivasan/factory-ci/actions/runs/48110577561 |
+| Template on `main` (`@v1`, in the container, presets ci-gcc-debug + ci-clang-release, cppcheck, artifacts `ringbuf-*`) | passed | https://github.com/yatheesrinivasan/cpp-golden-path-template/actions/runs/48127524817 |
+| Template PR #1 `demo/failing-test`: one assertion changed, so ctest exits 8 and `CI result` fails | failed (intended) | https://github.com/yatheesrinivasan/cpp-golden-path-template/pull/1 · https://github.com/yatheesrinivasan/cpp-golden-path-template/actions/runs/48127557722 |
+| Consumer on `main` (`@v1.1.0`, on the runner, presets gcc-release + clang-debug, cppcheck, size report, artifacts `crc-tool-*`) | passed | https://github.com/yatheesrinivasan/cpp-sample-consumer/actions/runs/48127568589 |
 
-## What real CI found that local validation could not (and how the platform handled it)
+## History: a bug found by CI
 
-1. **Container-mode bug (v1.0.0):** the first template run failed in *Test report* and *Build info*. In container jobs `${{ github.action_path }}` resolves to the runner-host path, which does not exist inside the container; `$GITHUB_ACTION_PATH` is translated correctly.
-   - First failing run: https://github.com/yatheesrinivasan/cpp-golden-path-template/actions/runs/48113490291
-   - **Fix shipped as patch `v1.0.1`.** The template, on `@v1`, picked it up with **no change in the template repo**. The exact-pinned consumer was set to `@v1.0.1`.
-   - **Prevention:** BVT gained a container-mode canary (`bvt/hello-lib/factory-container.yaml`), so both execution modes are verified before every release.
-2. **Slow tool install on runner hosts:** `apt-get update` took ~4 min before installing cppcheck. Installs now try the runner's cached package lists first, which brought static analysis down to 9 s in the BVT run after the fix.
-
-Screenshots of each run's **Summary** page can be added to `evidence/screenshots/`.
+- **v1.0.0:** the first template run in the container failed in the test-report and build-info steps (https://github.com/yatheesrinivasan/cpp-golden-path-template/actions/runs/48113490291). In container jobs `${{ github.action_path }}` is the runner's path, which doesn't exist inside the container; `$GITHUB_ACTION_PATH` is the correct one.
+- **v1.0.1:** fixed. The template, on `@v1`, passed on the next run without any change of its own (https://github.com/yatheesrinivasan/cpp-golden-path-template/actions/runs/48114821496). The self-test now also runs the pipeline in the container. The same release made tool installs on the runner use the cached apt lists, because `apt-get update` alone was taking about 4 minutes.
+- **v1.1.0:** simpler scripts and docs with the same inputs and config keys; all repos stayed green.
