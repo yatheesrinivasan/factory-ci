@@ -28,8 +28,9 @@ runs:
         if (( ${#missing[@]} )); then
           echo "::notice title=configure-build::Installing missing tools: ${missing[*]} (bake them into the toolchain image to save time)"
           SUDO=$(command -v sudo || true)
-          $SUDO apt-get update -qq
-          $SUDO apt-get install -y -qq --no-install-recommends "${missing[@]}"
+          # Try the runner's cached package lists first; a full apt-get update can take minutes.
+          $SUDO apt-get install -y -qq --no-install-recommends "${missing[@]}" \
+            || { $SUDO apt-get update -qq && $SUDO apt-get install -y -qq --no-install-recommends "${missing[@]}"; }
         fi
 
     - name: Configure & build (${{ inputs.preset }})

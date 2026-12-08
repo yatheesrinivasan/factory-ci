@@ -27,8 +27,9 @@ runs:
       run: |
         if ! command -v cppcheck >/dev/null; then
           SUDO=$(command -v sudo || true)
-          $SUDO apt-get update -qq
-          $SUDO apt-get install -y -qq --no-install-recommends cppcheck
+          # Try the runner's cached package lists first; a full apt-get update can take minutes.
+          $SUDO apt-get install -y -qq --no-install-recommends cppcheck \
+            || { $SUDO apt-get update -qq && $SUDO apt-get install -y -qq --no-install-recommends cppcheck; }
         fi
         cppcheck --version
 
