@@ -37,6 +37,8 @@
   - PR #1 red because of the failing test
   - consumer green on the runner with two different presets
   - factory-ci self-test (lint, script tests, pipeline on a sample project on the runner and in the container) green
+  - a new project created from the template ([motor-ctrl](https://github.com/yatheesrinivasan/motor-ctrl)) went from "Use this template" to a green CI run in **1 min 35 s**
+  - adding one line to its `factory.yaml` produced a third build job (sanitizers) with no workflow change
 - **Real CI found a bug:** in container jobs `${{ github.action_path }}` points to a path that only exists on the runner. It was fixed in v1.0.1. The template (on `@v1`) picked up the fix with no change of its own, and the self-test now also runs in the container. v1.1.0 then simplified the internals without changing any inputs.
 
 ## Not done / conceptual
