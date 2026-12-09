@@ -39,7 +39,8 @@
   - factory-ci self-test (lint, script tests, pipeline on a sample project on the runner and in the container) green
   - a new project created from the template ([motor-ctrl](https://github.com/yatheesrinivasan/motor-ctrl)) went from "Use this template" to a green CI run in **1 min 35 s**
   - adding one line to its `factory.yaml` produced a third build job (sanitizers) with no workflow change
-- **Real CI found a bug:** in container jobs `${{ github.action_path }}` points to a path that only exists on the runner. It was fixed in v1.0.1. The template (on `@v1`) picked up the fix with no change of its own, and the self-test now also runs in the container. v1.1.0 then simplified the internals without changing any inputs.
+  - the template builds with networking disabled inside the toolchain image (GoogleTest is preinstalled)
+- **Real CI found a bug:** in container jobs `${{ github.action_path }}` points to a path that only exists on the runner. It was fixed in v1.0.1. The template (on `@v1`) picked up the fix with no change of its own, and the self-test now also runs in the container. v1.1.0 then simplified the internals without changing any inputs, and v1.2.0 added config type checks and a toolchain image whose builds work offline.
 
 ## Not done / conceptual
 
