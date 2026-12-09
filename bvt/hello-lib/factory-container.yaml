@@ -5,7 +5,7 @@ project:
   name: bvt-hello-lib-container
 build:
   presets: [bvt-gcc]
-  toolchainImage: ghcr.io/yatheesrinivasan/factory-toolchain:1.0.0
+  toolchainImage: ghcr.io/yatheesrinivasan/factory-toolchain:1.1.0
 test:
   timeoutSeconds: 60
 staticAnalysis:

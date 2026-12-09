@@ -26,9 +26,11 @@ def load(path):
     cfg = {}
     for section, fields in DEFAULTS.items():
         given = raw.get(section) or {}
-        for key in given:
+        for key, value in given.items():
             if key not in fields:
                 errors.append(f"{section}.{key}: unknown key (allowed: {', '.join(fields)})")
+            elif fields[key] is not None and type(value) is not type(fields[key]):
+                errors.append(f"{section}.{key}: expected {type(fields[key]).__name__}, got {type(value).__name__}")
         cfg[section] = {**fields, **given}
     for section in raw:
         if section not in DEFAULTS and section != "version":
@@ -39,8 +41,12 @@ def load(path):
     presets = cfg["build"]["presets"]
     if not isinstance(presets, list) or not presets:
         errors.append("build.presets: list at least one CMake preset")
+    if isinstance(cfg["test"]["timeoutSeconds"], int) and not 1 <= cfg["test"]["timeoutSeconds"] <= 3600:
+        errors.append("test.timeoutSeconds: must be 1-3600")
+    if isinstance(cfg["artifacts"]["retentionDays"], int) and not 1 <= cfg["artifacts"]["retentionDays"] <= 90:
+        errors.append("artifacts.retentionDays: must be 1-90")
     for p in cfg["artifacts"]["paths"] + cfg["staticAnalysis"]["paths"]:
-        if p.startswith("/") or ".." in p:
+        if not isinstance(p, str) or p.startswith("/") or ".." in p:
             errors.append(f"path must be relative to the project: {p}")
     return cfg, errors
 

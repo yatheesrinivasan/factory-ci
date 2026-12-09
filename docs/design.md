@@ -49,7 +49,8 @@ The developer journey as a sequence: [developer-journey.png](images/developer-jo
 
 **Security and access.**
 - Every workflow runs with `contents: read`. Only `release.yml` (contents: write) and `toolchain-image.yml` (packages: write) get more.
-- Marketplace actions are pinned by commit SHA. GoogleTest is pinned by SHA-256. Toolchain image versions are never overwritten.
+- Marketplace actions are pinned by commit SHA, the toolchain base image by digest, and the GoogleTest download by SHA-256. Toolchain image versions are never overwritten.
+- Builds inside the toolchain image need no internet access (GoogleTest is preinstalled), which suits proxies and air-gapped runners. Other downloads (PyPI, apt in runner mode) would go through an Artifactory mirror.
 - The pipeline needs no secrets. When it does later (Artifactory, signing), credentials come in as explicit `secrets:` or through OIDC, and fork PRs never receive them.
 - CODEOWNERS protects `.github/`, `actions/` and `toolchain/` in factory-ci. Product repos protect `main` with a required `CI result` check.
 - Hooks run the calling repo's own commands in that repo's context, so they can't affect other repos.

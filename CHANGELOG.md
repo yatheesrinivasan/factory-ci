@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0
+- `factory.yaml` values are also checked for type and range (e.g. `enabled: "yes"`, `timeoutSeconds: 0`). Only values that could never have produced a working build are rejected, so no working repo is affected (minor release).
+- Toolchain image 1.1.0: Ubuntu base pinned by digest; GoogleTest preinstalled. The template uses it when present (`FIND_PACKAGE_ARGS`), so container builds need no download and work offline.
+
 ## 1.1.1
 - `build-info.json` also records `pipeline_commit`, the exact factory-ci commit that built the artifact (`pipeline_version` alone can be the moving `v1`).
 

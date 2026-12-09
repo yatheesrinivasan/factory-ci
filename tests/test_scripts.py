@@ -51,6 +51,16 @@ class ParseConfigTests(unittest.TestCase):
                 "project: {name: x}\nbuild: {presets: [a]}\nartifacts: {paths: ['../secret']}\n"))
         self.assertTrue(any("relative" in e for e in errors))
 
+    def test_wrong_types_and_ranges_are_reported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _, errors = parse_config.load(write(tmp, "f.yaml",
+                "project: {name: x}\nbuild: {presets: [a]}\n"
+                "test: {enabled: 'yes', timeoutSeconds: 0}\nartifacts: {retentionDays: true}\n"))
+        text = "\n".join(errors)
+        self.assertIn("test.enabled: expected bool, got str", text)
+        self.assertIn("test.timeoutSeconds: must be 1-3600", text)
+        self.assertIn("artifacts.retentionDays: expected int, got bool", text)
+
 
 class ReportingTests(unittest.TestCase):
     def test_junit_summary_counts_failures(self):

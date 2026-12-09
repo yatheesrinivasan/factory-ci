@@ -1,6 +1,18 @@
 # Local validation
 
-Run on 2026-12-08 (factory-ci v1.1.0) inside `ghcr.io/yatheesrinivasan/factory-toolchain:1.0.0`, using the same commands the pipeline's actions run. GitHub Actions runs are listed in [ci-runs.md](ci-runs.md).
+Run on 2026-12-09 (factory-ci v1.2.0) inside `ghcr.io/yatheesrinivasan/factory-toolchain:1.1.0`, using the same commands the pipeline's actions run. GitHub Actions runs are listed in [ci-runs.md](ci-runs.md).
+
+## Offline build (`docker run --network none`)
+
+The template builds and tests with no network access, because GoogleTest is preinstalled in the toolchain image:
+
+``` text
+network check: OFFLINE
+build: OK
+100% tests passed, 0 tests failed out of 7
+```
+
+## Full run
 
 ``` text
 ## Toolchain image
@@ -13,23 +25,23 @@ Python 3.12.3
 
 ## 1. Template: developer command (cmake --workflow --preset dev)
     Start 4: RingBufTest.WrapsAroundTheEndOfStorage
-4/7 Test #4: RingBufTest.WrapsAroundTheEndOfStorage ..............   Passed    0.00 sec
+4/7 Test #4: RingBufTest.WrapsAroundTheEndOfStorage ..............   Passed    0.01 sec
     Start 5: RingBufTest.PopAndPeekOnEmptyReportError
-5/7 Test #5: RingBufTest.PopAndPeekOnEmptyReportError ............   Passed    0.00 sec
+5/7 Test #5: RingBufTest.PopAndPeekOnEmptyReportError ............   Passed    0.01 sec
     Start 6: RingBufTest.ResetDiscardsContent
-6/7 Test #6: RingBufTest.ResetDiscardsContent ....................   Passed    0.00 sec
+6/7 Test #6: RingBufTest.ResetDiscardsContent ....................   Passed    0.01 sec
     Start 7: RingBufArgs.RejectsInvalidArguments
 7/7 Test #7: RingBufArgs.RejectsInvalidArguments .................   Passed    0.01 sec
 
 100% tests passed, 0 tests failed out of 7
 
-Total Test time (real) =   0.05 sec
+Total Test time (real) =   0.11 sec
 
 ## 2. Template: CI steps for presets in factory.yaml + opt-in ci-gcc-asan
 ===== parse-factory-config
 project_name=ringbuf
 presets=["ci-gcc-debug", "ci-clang-release"]
-toolchain_image=ghcr.io/yatheesrinivasan/factory-toolchain:1.0.0
+toolchain_image=ghcr.io/yatheesrinivasan/factory-toolchain:1.1.0
 test_enabled=true
 test_timeout=120
 static_analysis_enabled=true
@@ -44,7 +56,7 @@ build OK
 
 100% tests passed, 0 tests failed out of 7
 
-Total Test time (real) =   0.06 sec
+Total Test time (real) =   0.05 sec
 ctest exit code: 0
 ===== [ci-gcc-debug] test-report
 ### Tests: ci-gcc-debug: passed
@@ -63,7 +75,7 @@ build OK
 
 100% tests passed, 0 tests failed out of 7
 
-Total Test time (real) =   0.08 sec
+Total Test time (real) =   0.06 sec
 ctest exit code: 0
 ===== [ci-clang-release] test-report
 ### Tests: ci-clang-release: passed
@@ -82,7 +94,7 @@ build OK
 
 100% tests passed, 0 tests failed out of 7
 
-Total Test time (real) =   0.43 sec
+Total Test time (real) =   0.31 sec
 ctest exit code: 0
 ===== [ci-gcc-asan] test-report
 ### Tests: ci-gcc-asan: passed
@@ -165,12 +177,13 @@ pipeline exit=0
 ### build-info.json (gcc-release)
 {
   "project": "crc-tool",
-  "commit": "44bdcc68d20016aa5f97c38ed110588a66675e9b",
-  "version": "44bdcc6",
+  "commit": "50bd76cacc63ab64ad2f01d18347d45d0a07b2d5",
+  "version": "50bd76c",
   "preset": "gcc-release",
   "compiler": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
   "toolchain_image": "runner host",
   "pipeline_version": "local",
+  "pipeline_commit": "",
   "run": "//actions/runs/",
   "tests": {
     "total": 4,
@@ -193,13 +206,14 @@ Updated 8 files.
 Next: cmake --workflow --preset dev   (or reopen in the DevContainer)
 100% tests passed, 0 tests failed out of 7
 
-## 6. Platform unit tests
+## 6. Platform script tests
 test_defaults_are_applied (test_scripts.ParseConfigTests.test_defaults_are_applied) ... ok
 test_paths_must_stay_inside_the_project (test_scripts.ParseConfigTests.test_paths_must_stay_inside_the_project) ... ok
 test_typos_and_missing_keys_are_reported (test_scripts.ParseConfigTests.test_typos_and_missing_keys_are_reported) ... ok
+test_wrong_types_and_ranges_are_reported (test_scripts.ParseConfigTests.test_wrong_types_and_ranges_are_reported) ... ok
 test_build_info_collects_only_this_preset (test_scripts.ReportingTests.test_build_info_collects_only_this_preset) ... ok
 test_junit_summary_counts_failures (test_scripts.ReportingTests.test_junit_summary_counts_failures) ... ok
-Ran 5 tests in 0.268s
+Ran 6 tests in 0.255s
 OK
 
 ## Workflow lint (actionlint 1.7.7)

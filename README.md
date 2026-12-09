@@ -17,7 +17,7 @@ The project says what to build in `factory.yaml`; this repo defines how.
 
 | Job | What happens |
 |---|---|
-| Resolve config | Reads `factory.yaml`, fills in defaults, rejects unknown keys |
+| Resolve config | Reads `factory.yaml`, fills in defaults, rejects unknown keys and wrong types |
 | Build & test (one job per preset) | `cmake --preset`, `cmake --build --preset`, `ctest --preset` → test summary, `build-info.json`, uploaded artifact `<project>-<preset>` |
 | Static analysis (optional) | cppcheck, with findings as annotations on the PR |
 | CI result | One check that is green only if everything passed; use it as the required check |
