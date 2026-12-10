@@ -12,6 +12,18 @@ build: OK
 100% tests passed, 0 tests failed out of 7
 ```
 
+## Dev container
+
+Started with the official Dev Containers CLI (`npx @devcontainers/cli@0.92.0 up --workspace-folder <template>`), the same engine VS Code uses. The `postCreateCommand` configured, built and tested the project inside `factory-toolchain:1.1.0`:
+
+```text
+Running the postCreateCommand from devcontainer.json...
+100% tests passed, 0 tests failed out of 7
+{"outcome":"success", ... "remoteUser":"root","remoteWorkspaceFolder":"/workspaces/..."}
+```
+
+Time from `up` to a tested build: about 30 seconds with the image already pulled.
+
 ## Full run
 
 ``` text

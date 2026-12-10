@@ -22,7 +22,7 @@
 | B2 Two ADRs | [ADR-0001](../adr/0001-reusable-ci-design-and-versioning.md), [ADR-0002](../adr/0002-central-template-vs-project-flexibility.md) |
 | B3 Evolution and governance | [design.md §2](../design.md#2-evolution-and-governance-b3) |
 | B4 Embedded extension | [design.md §3](../design.md#3-embedded-automotive-extension-b4), plus the illustrative cross preset in the template |
-| C (optional) | Dev container using the CI image, second consumer repo, cppcheck, opt-in sanitizer preset |
+| C (optional) | Dev container using the CI image, second consumer repo, cppcheck, opt-in sanitizer preset; value and maintenance cost [below](#optional-enhancements-value-and-maintenance-cost) |
 | CI evidence | [evidence/ci-runs.md](evidence/ci-runs.md), [evidence/local-validation.md](evidence/local-validation.md) |
 
 ## What works and how it was checked
@@ -41,6 +41,20 @@
   - adding one line to its `factory.yaml` produced a third build job (sanitizers) with no workflow change
   - the template builds with networking disabled inside the toolchain image (GoogleTest is preinstalled)
 - **Real CI found a bug:** in container jobs `${{ github.action_path }}` points to a path that only exists on the runner. It was fixed in v1.0.1. The template (on `@v1`) picked up the fix with no change of its own, and the self-test now also runs in the container. v1.1.0 then simplified the internals without changing any inputs, and v1.2.0 added config type checks and a toolchain image whose builds work offline.
+
+## Optional enhancements: value and maintenance cost
+
+| Enhancement | Value | Maintenance cost |
+|---|---|---|
+| **Dev container** using the CI toolchain image | Onboarding is "open the folder"; local results match CI; no compiler install on Windows laptops | Low: bump the image tag together with `factory.yaml` when the toolchain changes (a visible PR). Verified with the Dev Containers CLI: build + 7/7 tests in about 30 s |
+| **Toolchain image** (pinned base, GoogleTest preinstalled) | Same compilers everywhere; builds work offline; compiler upgrades are versioned and reviewed | Medium: rebuild and test a new image version for security updates or compiler upgrades (a few times a year) |
+| **Second consumer repository** | Proves reuse with a different configuration and the exact-pin versioning style | Low: Renovate PRs when the pipeline releases |
+| **Static analysis** (cppcheck, PR annotations) | Catches common C/C++ mistakes on the changed line before review | Low: occasional suppressions or tool upgrades with the image; a qualified MISRA tool would replace it later |
+| **Extra tests and feedback** (7 unit tests, CLI smoke test, opt-in ASan/UBSan preset, run summary, single `CI result` check, cancelling outdated runs) | Faster, clearer feedback; memory errors found early; one stable required check | Low: the tests evolve with the code; the presets are plain CMake |
+| **Self-test of the platform** (sample project on the runner and in the container) and **traceability record** (`build-info.json`) | Platform changes are proven before release; every binary can be traced to commit, compiler, image and pipeline version | Low: one small sample project; the record format is versioned with the pipeline |
+| *Not done:* caching (ccache) and dependency/security scanning | Small for projects of this size | Would be added with real codebases: caching as a module, scanning report-only first (see design.md §2) |
+
+`renovate.json` is in the consumer repo, but takes effect only once the Renovate app is installed for the organisation.
 
 ## Not done / conceptual
 
