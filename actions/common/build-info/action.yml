@@ -10,6 +10,7 @@ inputs:
   artifact-paths:    { description: "JSON list of globs; {preset} is replaced by the preset", default: "[]" }
   toolchain-image:   { description: Container image used for the build, default: "" }
   factory-ref:       { description: Pipeline version that produced the build, default: "" }
+  requirements-file: { description: "Requirements file relative to working-directory (empty = no traceability)", default: "" }
 
 runs:
   using: composite
@@ -24,4 +25,5 @@ runs:
         FI_ARTIFACT_PATHS:    ${{ inputs.artifact-paths }}
         FI_TOOLCHAIN_IMAGE:   ${{ inputs.toolchain-image }}
         FI_FACTORY_REF:       ${{ inputs.factory-ref }}
+        FI_REQUIREMENTS:      ${{ inputs.requirements-file }}
       run: python3 "$GITHUB_ACTION_PATH/build_info.py"

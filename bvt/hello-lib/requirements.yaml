@@ -1,0 +1,2 @@
+REQ-HELLO-001: hello_add returns the sum of two numbers
+REQ-HELLO-002: hello_clamp keeps a value within the given limits

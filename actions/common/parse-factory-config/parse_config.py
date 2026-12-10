@@ -15,6 +15,7 @@ DEFAULTS = {
     "test": {"enabled": True, "timeoutSeconds": 300},
     "staticAnalysis": {"enabled": False, "paths": ["src"], "includeDirs": ["include"], "std": "c11"},
     "artifacts": {"paths": [], "retentionDays": 14},
+    "traceability": {"requirements": ""},
 }
 
 
@@ -45,7 +46,7 @@ def load(path):
         errors.append("test.timeoutSeconds: must be 1-3600")
     if isinstance(cfg["artifacts"]["retentionDays"], int) and not 1 <= cfg["artifacts"]["retentionDays"] <= 90:
         errors.append("artifacts.retentionDays: must be 1-90")
-    for p in cfg["artifacts"]["paths"] + cfg["staticAnalysis"]["paths"]:
+    for p in cfg["artifacts"]["paths"] + cfg["staticAnalysis"]["paths"] + [cfg["traceability"]["requirements"]]:
         if not isinstance(p, str) or p.startswith("/") or ".." in p:
             errors.append(f"path must be relative to the project: {p}")
     return cfg, errors
@@ -65,6 +66,7 @@ def outputs(cfg):
         "static_analysis_std": sa["std"],
         "artifact_paths": json.dumps(cfg["artifacts"]["paths"]),
         "retention_days": str(cfg["artifacts"]["retentionDays"]),
+        "requirements_file": cfg["traceability"]["requirements"],
     }
 
 

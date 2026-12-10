@@ -18,6 +18,7 @@ outputs:
   static_analysis_std:      { description: staticAnalysis.std, value: "${{ steps.parse.outputs.static_analysis_std }}" }
   artifact_paths:           { description: artifacts.paths as JSON, value: "${{ steps.parse.outputs.artifact_paths }}" }
   retention_days:           { description: artifacts.retentionDays, value: "${{ steps.parse.outputs.retention_days }}" }
+  requirements_file:        { description: traceability.requirements (empty = off), value: "${{ steps.parse.outputs.requirements_file }}" }
 
 runs:
   using: composite

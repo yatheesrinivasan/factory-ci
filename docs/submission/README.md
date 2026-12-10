@@ -40,6 +40,8 @@
   - a new project created from the template ([motor-ctrl](https://github.com/yatheesrinivasan/motor-ctrl)) went from "Use this template" to a green CI run in **1 min 35 s**
   - adding one line to its `factory.yaml` produced a third build job (sanitizers) with no workflow change
   - the template builds with networking disabled inside the toolchain image (GoogleTest is preinstalled)
+  - requirement traceability: the template's 7 requirements show "7/7 verified by passing tests"; on PR #1 the table shows REQ-RB-003 failed
+  - the weekly platform report lists every repo using the pipeline with its version, success rate, CI time p50/p90 and time to first green
 - **Real CI found a bug:** in container jobs `${{ github.action_path }}` points to a path that only exists on the runner. It was fixed in v1.0.1. The template (on `@v1`) picked up the fix with no change of its own, and the self-test now also runs in the container. v1.1.0 then simplified the internals without changing any inputs, and v1.2.0 added config type checks and a toolchain image whose builds work offline.
 
 ## Optional enhancements: value and maintenance cost
@@ -52,6 +54,8 @@
 | **Static analysis** (cppcheck, PR annotations) | Catches common C/C++ mistakes on the changed line before review | Low: occasional suppressions or tool upgrades with the image; a qualified MISRA tool would replace it later |
 | **Extra tests and feedback** (7 unit tests, CLI smoke test, opt-in ASan/UBSan preset, run summary, single `CI result` check, cancelling outdated runs) | Faster, clearer feedback; memory errors found early; one stable required check | Low: the tests evolve with the code; the presets are plain CMake |
 | **Self-test of the platform** (sample project on the runner and in the container) and **traceability record** (`build-info.json`) | Platform changes are proven before release; every binary can be traced to commit, compiler, image and pipeline version | Low: one small sample project; the record format is versioned with the pipeline |
+| **Requirement → test traceability** (optional `requirements.yaml`) | Each requirement is linked to the tests that verify it, per build: the evidence ISO 26262 / ASPICE (SWE.4, SWE.6) reviews ask for, produced automatically | Low: one line per requirement, and the ID in the test name; about 30 lines in build-info |
+| **Platform report** (weekly) | Shows which repos use which pipeline version (for deprecations) and the DX metrics from design.md §2 as measured numbers | Low: about 80 lines of standard-library Python; read-only API calls |
 | *Not done:* caching (ccache) and dependency/security scanning | Small for projects of this size | Would be added with real codebases: caching as a module, scanning report-only first (see design.md §2) |
 
 `renovate.json` is in the consumer repo, but takes effect only once the Renovate app is installed for the organisation.

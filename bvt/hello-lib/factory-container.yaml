@@ -17,3 +17,5 @@ artifacts:
   paths:
     - build/{preset}/libhello.a
   retentionDays: 3
+traceability:
+  requirements: requirements.yaml

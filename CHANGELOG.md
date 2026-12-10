@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0
+- Optional requirement traceability: `traceability.requirements` in `factory.yaml` links each requirement to the tests that contain its ID; results in `build-info.json` and the run summary.
+- `platform-report.yml` + `tools/platform_report.py`: weekly report of pipeline versions in use, success rate, CI time p50/p90 and time to first green build.
+
 ## 1.2.0
 - `factory.yaml` values are also checked for type and range (e.g. `enabled: "yes"`, `timeoutSeconds: 0`). Only values that could never have produced a working build are rejected, so no working repo is affected (minor release).
 - Toolchain image 1.1.0: Ubuntu base pinned by digest; GoogleTest preinstalled. The template uses it when present (`FIND_PACKAGE_ARGS`), so container builds need no download and work offline.

@@ -53,6 +53,8 @@ staticAnalysis:
 artifacts:
   paths: [build/{preset}/libringbuf.a]   # {preset} = current build job
   retentionDays: 14
+traceability:
+  requirements: requirements.yaml       # optional: link requirements to tests
 ```
 
 Check a config locally with `python3 actions/common/parse-factory-config/parse_config.py factory.yaml`.
@@ -62,6 +64,14 @@ Check a config locally with `python3 actions/common/parse-factory-config/parse_c
 - Presets use `"binaryDir": "${sourceDir}/build/${presetName}"`.
 - Tests are registered with CTest. Any test framework works.
 
+### Requirement traceability (optional)
+
+With `traceability.requirements` set, every build links each requirement in that file (one `ID: text` per line) to the tests whose name contains the ID (`REQ-RB-003` matches `ReqRb003RejectsPushWhenFull`). The result goes into `build-info.json` and the run summary; requirements without a passing test get a warning.
+
+### Platform report
+
+`platform-report.yml` runs weekly (or manually) and lists every repository that calls this pipeline with its version, last result, success rate, CI time p50/p90 and time to first green build. Locally: `GH_TOKEN=... python3 tools/platform_report.py <owner>`.
+
 ## Layout
 
 ```text
@@ -69,6 +79,8 @@ Check a config locally with `python3 actions/common/parse-factory-config/parse_c
 .github/workflows/bvt.yml                  self-test: lint, script tests, pipeline run on bvt/hello-lib
 .github/workflows/release.yml              tag vX.Y.Z → move vX, create release
 .github/workflows/toolchain-image.yml      build and publish the toolchain image
+.github/workflows/platform-report.yml      weekly report: who uses which version, success rate, CI time
+tools/platform_report.py                   the report script (also runs locally)
 actions/common/                            parse-factory-config, test-report, build-info
 actions/cpp-cmake/                         configure-build, test, static-analysis
 toolchain/                                 Dockerfile + VERSION of the toolchain image

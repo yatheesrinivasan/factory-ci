@@ -10,9 +10,13 @@ ROOT = Path(__file__).resolve().parents[1]
 ACTIONS = ROOT / "actions" / "common"
 sys.path.insert(0, str(ACTIONS / "parse-factory-config"))
 sys.path.insert(0, str(ACTIONS / "test-report"))
+sys.path.insert(0, str(ACTIONS / "build-info"))
+sys.path.insert(0, str(ROOT / "tools"))
 
+import build_info  # noqa: E402
 import junit_summary  # noqa: E402
 import parse_config  # noqa: E402
+import platform_report  # noqa: E402
 
 JUNIT = """<testsuite>
   <testcase name="FifoOrder"/>
@@ -80,6 +84,24 @@ class ReportingTests(unittest.TestCase):
             info = json.loads(Path(tmp, "out", "build-info.json").read_text(encoding="utf-8"))
         self.assertEqual([a["file"] for a in info["artifacts"]], ["libdemo.a"])
         self.assertEqual(info["tests"], {"total": 2, "failed": 1})
+
+    def test_requirements_are_traced_to_tests(self):
+        import xml.etree.ElementTree as ET
+        cases = list(ET.fromstring("""<testsuite>
+          <testcase name="Buf.ReqRb001StartsEmpty"/>
+          <testcase name="Buf.ReqRb002Fifo"><failure/></testcase>
+        </testsuite>""").iter("testcase"))
+        with tempfile.TemporaryDirectory() as tmp:
+            req = write(tmp, "requirements.yaml", "REQ-RB-001: starts empty\nREQ-RB-002: fifo\nREQ-RB-003: wraps\n")
+            rows = build_info.trace(req, cases)
+        self.assertEqual([(r["id"], r["status"]) for r in rows],
+                         [("REQ-RB-001", "passed"), ("REQ-RB-002", "failed"), ("REQ-RB-003", "not tested")])
+
+    def test_platform_report_statistics(self):
+        runs = [{"conclusion": c, "run_started_at": "2026-12-08T10:00:00Z", "updated_at": f"2026-12-08T10:0{m}:00Z"}
+                for c, m in [("success", 1), ("failure", 2), ("success", 3)]]
+        stats = platform_report.run_stats(runs, "2026-12-08T09:50:00Z")
+        self.assertEqual((stats["success_rate"], stats["p50_s"], stats["last"], stats["first_green_min"]), (67, 120, "success", 11.0))
 
 
 if __name__ == "__main__":

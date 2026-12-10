@@ -91,7 +91,7 @@ This happened for real with v1.0.1: CI found a container-only bug, the fix was t
 - Permissions stay read-only by default; OIDC replaces stored credentials.
 - CI artifacts keep the short `retentionDays` (default 14). Release builds are promoted to a long-term artifact store (e.g. Artifactory) together with their build-info and test reports.
 
-**Developer-experience metrics.**
+**Developer-experience metrics** (collected weekly by `platform-report.yml`, which also shows which repo uses which pipeline version).
 - **Time to first green build** for a new repo (repo creation → first green `CI result`).
 - **CI feedback time** on pull requests (p50/p90 from push to `CI result`).
 - **Build success rate and flaky-test rate** on `main`.
@@ -104,8 +104,8 @@ Conceptual. It assumes no licences or hardware are available here, and that comm
 - **Conan:** a `conan-install` action runs before configure with a lockfile and host/build profiles. It produces `conan_toolchain.cmake`, which presets reference. Profiles are shared centrally; lockfiles live in each repo. Binaries come from Artifactory and are promoted dev → test → release.
 - **Existing Make or custom builds (e.g. MTC):** instead of converting them, a repo provides `ci/build.sh`, `ci/test.sh` and `ci/package.sh`, and a second reusable workflow calls those while reusing the `common/` actions. The build system can then be migrated later, step by step.
 - **Cantata / ECU-TEST:** Cantata runs on a self-hosted pool sized to the licence count, and its results are converted to JUnit for the same test report. ECU-TEST for SIL/HIL runs on labelled runners (one runner per HIL rig), nightly or for release candidates rather than on every PR.
-- **Traceability:** `build-info.json` already links commit, preset, compiler, toolchain image, pipeline version, artifact hashes and test results. Next steps:
-  - requirement IDs in test names, exported to the ALM tool
+- **Traceability:** `build-info.json` already links commit, preset, compiler, toolchain image, pipeline version, artifact hashes and test results, and (optionally) each requirement to the tests that verify it. Next steps:
+  - export the requirement → test → result table to the ALM tool (Polarion/codebeamer) and back-link from there
   - signed build provenance (`actions/attest-build-provenance`)
   - storing release artifacts and their evidence together in an immutable store
 

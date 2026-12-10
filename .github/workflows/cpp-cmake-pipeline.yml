@@ -68,6 +68,7 @@ jobs:
       static_analysis_std: ${{ steps.cfg.outputs.static_analysis_std }}
       artifact_paths: ${{ steps.cfg.outputs.artifact_paths }}
       retention_days: ${{ steps.cfg.outputs.retention_days }}
+      requirements_file: ${{ steps.cfg.outputs.requirements_file }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Checkout factory-ci actions
@@ -160,6 +161,7 @@ jobs:
           artifact-paths: ${{ needs.config.outputs.artifact_paths }}
           toolchain-image: ${{ needs.config.outputs.toolchain_image }}
           factory-ref: ${{ inputs.factory_ref }}
+          requirements-file: ${{ needs.config.outputs.requirements_file }}
 
       - name: Upload artifacts
         if: always() && steps.build.outcome == 'success'
