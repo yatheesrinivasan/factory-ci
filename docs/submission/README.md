@@ -1,6 +1,6 @@
 # Submission summary: Developer Golden Path for C/C++
 
-**Candidate:** Yathee Srinivasan · **Assignment:** Technical Assignment v2.0, *Design and Implement a Reusable Developer Golden Path* (BGSW, Vehicle Motion)
+**Candidate:** Yathee Srinivasan, **Assignment:** Technical Assignment v2.0, *Design and Implement a Reusable Developer Golden Path* (BGSW, Vehicle Motion)
 
 | Repository | Role |
 |---|---|
@@ -15,13 +15,13 @@
 | Requirement | Where |
 |---|---|
 | A1 Template | [cpp-golden-path-template](https://github.com/yatheesrinivasan/cpp-golden-path-template): C11 ring buffer, 7 GoogleTest tests, [`CMakePresets.json`](https://github.com/yatheesrinivasan/cpp-golden-path-template/blob/main/CMakePresets.json), README |
-| A2 CI | Template [`ci.yml`](https://github.com/yatheesrinivasan/cpp-golden-path-template/blob/main/.github/workflows/ci.yml) → [`cpp-cmake-pipeline.yml`](../../.github/workflows/cpp-cmake-pipeline.yml). Runs on PR and push to `main`, summary per preset, artifacts. Failing test: [PR #1](https://github.com/yatheesrinivasan/cpp-golden-path-template/pull/1) |
+| A2 CI | Template [`ci.yml`](https://github.com/yatheesrinivasan/cpp-golden-path-template/blob/main/.github/workflows/ci.yml) -> [`cpp-cmake-pipeline.yml`](../../.github/workflows/cpp-cmake-pipeline.yml). Runs on PR and push to `main`, summary per preset, artifacts. Failing test: [PR #1](https://github.com/yatheesrinivasan/cpp-golden-path-template/pull/1) |
 | A3 Reusable building block | Reusable workflow + composite actions in factory-ci. Inputs, `factory.yaml` and versioning are in the [README](../../README.md). Release by tag ([`release.yml`](../../.github/workflows/release.yml), [CHANGELOG](../../CHANGELOG.md)). Second consumer: [cpp-sample-consumer](https://github.com/yatheesrinivasan/cpp-sample-consumer) |
 | A4 Onboarding | [Template README](https://github.com/yatheesrinivasan/cpp-golden-path-template#readme) |
-| B1 Architecture and scale | [design.md §1](../design.md#1-architecture-b1) |
+| B1 Architecture and scale | [design.md, section 1](../design.md#1-architecture-b1) |
 | B2 Two ADRs | [ADR-0001](../adr/0001-reusable-ci-design-and-versioning.md), [ADR-0002](../adr/0002-central-template-vs-project-flexibility.md) |
-| B3 Evolution and governance | [design.md §2](../design.md#2-evolution-and-governance-b3) |
-| B4 Embedded extension | [design.md §3](../design.md#3-embedded-automotive-extension-b4), plus the illustrative cross preset in the template |
+| B3 Evolution and governance | [design.md, section 2](../design.md#2-evolution-and-governance-b3) |
+| B4 Embedded extension | [design.md, section 3](../design.md#3-embedded-automotive-extension-b4), plus the illustrative cross preset in the template |
 | C (optional) | Dev container using the CI image, second consumer repo, cppcheck, opt-in sanitizer preset; value and maintenance cost [below](#optional-enhancements-value-and-maintenance-cost) |
 | CI evidence | [evidence/ci-runs.md](evidence/ci-runs.md), [evidence/local-validation.md](evidence/local-validation.md) |
 
@@ -54,16 +54,16 @@
 | **Static analysis** (cppcheck, PR annotations) | Catches common C/C++ mistakes on the changed line before review | Low: occasional suppressions or tool upgrades with the image; a qualified MISRA tool would replace it later |
 | **Extra tests and feedback** (7 unit tests, CLI smoke test, opt-in ASan/UBSan preset, run summary, single `CI result` check, cancelling outdated runs) | Faster, clearer feedback; memory errors found early; one stable required check | Low: the tests evolve with the code; the presets are plain CMake |
 | **Self-test of the platform** (sample project on the runner and in the container) and **traceability record** (`build-info.json`) | Platform changes are proven before release; every binary can be traced to commit, compiler, image and pipeline version | Low: one small sample project; the record format is versioned with the pipeline |
-| **Requirement → test traceability** (optional `requirements.yaml`) | Each requirement is linked to the tests that verify it, per build: the evidence ISO 26262 / ASPICE (SWE.4, SWE.6) reviews ask for, produced automatically | Low: one line per requirement, and the ID in the test name; about 30 lines in build-info |
-| **Platform report** (weekly) | Shows which repos use which pipeline version (for deprecations) and the DX metrics from design.md §2 as measured numbers | Low: about 80 lines of standard-library Python; read-only API calls |
-| *Not done:* caching (ccache) and dependency/security scanning | Small for projects of this size | Would be added with real codebases: caching as a module, scanning report-only first (see design.md §2) |
+| **Requirement -> test traceability** (optional `requirements.yaml`) | Each requirement is linked to the tests that verify it, per build: the evidence ISO 26262 / ASPICE (SWE.4, SWE.6) reviews ask for, produced automatically | Low: one line per requirement, and the ID in the test name; about 30 lines in build-info |
+| **Platform report** (weekly) | Shows which repos use which pipeline version (for deprecations) and the DX metrics from design.md section 2 as measured numbers | Low: about 80 lines of standard-library Python; read-only API calls |
+| *Not done:* caching (ccache) and dependency/security scanning | Small for projects of this size | Would be added with real codebases: caching as a module, scanning report-only first (see design.md section 2) |
 
 `renovate.json` is in the consumer repo, but takes effect only once the Renovate app is installed for the organisation.
 
 ## Not done / conceptual
 
 - B4 is a design only (cross builds, Conan, Make/MTC adapter, Cantata/ECU-TEST, HIL, signed provenance), as the brief allows.
-- No coverage gate, CodeQL or metrics collection yet. How they would be introduced is described in design.md §2.
+- No coverage gate, CodeQL or metrics collection yet. How they would be introduced is described in design.md section 2.
 - Self-hosted runners are supported through `runner_labels` but were not used.
 
 ## Assumptions and trade-offs

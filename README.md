@@ -18,7 +18,7 @@ The project says what to build in `factory.yaml`; this repo defines how.
 | Job | What happens |
 |---|---|
 | Resolve config | Reads `factory.yaml`, fills in defaults, rejects unknown keys and wrong types |
-| Build & test (one job per preset) | `cmake --preset`, `cmake --build --preset`, `ctest --preset` → test summary, `build-info.json`, uploaded artifact `<project>-<preset>` |
+| Build & test (one job per preset) | `cmake --preset`, `cmake --build --preset`, `ctest --preset` -> test summary, `build-info.json`, uploaded artifact `<project>-<preset>` |
 | Static analysis (optional) | cppcheck, with findings as annotations on the PR |
 | CI result | One check that is green only if everything passed; use it as the required check |
 
@@ -32,7 +32,7 @@ Build jobs run inside the toolchain image from `factory.yaml` (`build.toolchainI
 | `working_directory` | `.` | Project in a sub-folder |
 | `runner_labels` | `["ubuntu-24.04"]` | e.g. `["self-hosted","linux"]` |
 | `factory_ref` | `v1` | Version of the actions; set it to the same value when pinning an exact version |
-| `pre_build`, `post_build`, `post_test`, `post_finally` | – | Extra shell commands. `FACTORY_PRESET` and `FACTORY_BUILD_DIR` are available |
+| `pre_build`, `post_build`, `post_test`, `post_finally` | - | Extra shell commands. `FACTORY_PRESET` and `FACTORY_BUILD_DIR` are available |
 
 ### `factory.yaml`
 
@@ -77,7 +77,7 @@ With `traceability.requirements` set, every build links each requirement in that
 ```text
 .github/workflows/cpp-cmake-pipeline.yml   the reusable pipeline
 .github/workflows/bvt.yml                  self-test: lint, script tests, pipeline run on bvt/hello-lib
-.github/workflows/release.yml              tag vX.Y.Z → move vX, create release
+.github/workflows/release.yml              tag vX.Y.Z -> move vX, create release
 .github/workflows/toolchain-image.yml      build and publish the toolchain image
 .github/workflows/platform-report.yml      weekly report: who uses which version, success rate, CI time
 tools/platform_report.py                   the report script (also runs locally)
@@ -103,4 +103,4 @@ python -m unittest discover -s tests
 docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7
 ```
 
-Design notes: [docs/design.md](docs/design.md) · Decisions: [docs/adr](docs/adr/)
+Design notes: [docs/design.md](docs/design.md). Decisions: [docs/adr](docs/adr/)

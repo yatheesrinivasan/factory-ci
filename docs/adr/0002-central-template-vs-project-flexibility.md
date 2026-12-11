@@ -24,7 +24,7 @@ New projects should start quickly with a standard layout and working CI. Teams s
 - **Teams write their own pipelines:** most flexible, but it is the current situation, with inconsistent checks.
 
 ## Consequences
-- Starting a project is "use template → run the rename script → push", and later pipeline improvements arrive automatically.
+- Starting a project is "use template -> run the rename script -> push", and later pipeline improvements arrive automatically.
 - Gates, output format and security are consistent; teams choose variants, scope and artifacts.
 - The `factory.yaml` keys are effectively a public API: removing or renaming one is a major version.
 - Hooks are opaque to the platform. If the same hook shows up in many repos, it should become a module.

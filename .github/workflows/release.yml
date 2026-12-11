@@ -31,4 +31,4 @@ jobs:
           git tag -f "$major" "$TAG^{commit}"
           git push -f origin "refs/tags/$major"
           gh release create "$TAG" --title "$TAG" --generate-notes --verify-tag
-          echo "Released $TAG and moved $major → $(git rev-parse --short "$TAG^{commit}")" >> "$GITHUB_STEP_SUMMARY"
+          echo "Released $TAG and moved $major -> $(git rev-parse --short "$TAG^{commit}")" >> "$GITHUB_STEP_SUMMARY"

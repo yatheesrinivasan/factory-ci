@@ -16,19 +16,19 @@ flowchart TB
   subgraph GH["GitHub organisation (governance boundary)"]
     TPL["Template repo<br/>cpp-golden-path-template"] -- "Use this template<br/>+ init_project.py" --> REPO
     REPO["Product repos (1..100)<br/>code + CMakePresets.json + factory.yaml<br/>+ 10-line ci.yml"]
-    PLAT["Platform repo factory-ci<br/>reusable workflow + composite actions<br/>tags vX.Y.Z / vX · CODEOWNERS · BVT"]
-    REPO -- "uses: …/cpp-cmake-pipeline.yml@v1" --> PLAT
-    RULES["Org rulesets<br/>required check 'CI result'<br/>protected main · CODEOWNERS"] -.enforces.-> REPO
+    PLAT["Platform repo factory-ci<br/>reusable workflow + composite actions<br/>tags vX.Y.Z / vX, CODEOWNERS, BVT"]
+    REPO -- "uses: .../cpp-cmake-pipeline.yml@v1" --> PLAT
+    RULES["Org rulesets<br/>required check 'CI result'<br/>protected main, CODEOWNERS"] -.enforces.-> REPO
   end
 
   subgraph EXEC["Execution (runners)"]
     GHR["GitHub-hosted runners<br/>(today)"]
-    SHR["Self-hosted pools (later)<br/>Linux build · Windows tools · HIL rigs"]
+    SHR["Self-hosted pools (later)<br/>Linux build, Windows tools, HIL rigs"]
   end
 
   subgraph STORE["Artifacts & evidence"]
-    REG["GHCR / Artifactory<br/>toolchain images · Conan packages"]
-    ART["Run artifacts<br/>binaries · junit.xml · build-info.json"]
+    REG["GHCR / Artifactory<br/>toolchain images, Conan packages"]
+    ART["Run artifacts<br/>binaries, junit.xml, build-info.json"]
     SUM["Job summary + PR annotations"]
   end
 
@@ -58,7 +58,7 @@ The developer journey as a sequence: [developer-journey.png](images/developer-jo
 
 **Scaling to about 100 repositories.**
 - *No duplication:* each repo has a ~10-line `ci.yml` and a `factory.yaml`. A fix in factory-ci reaches every `@v1` repo on its next run.
-- *Customisation without forks, in this order:* `factory.yaml` → workflow inputs (`runner_labels`, `working_directory`) → hooks → extra jobs in the repo's own workflow → a new module upstream.
+- *Customisation without forks, in this order:* `factory.yaml` -> workflow inputs (`runner_labels`, `working_directory`) -> hooks -> extra jobs in the repo's own workflow -> a new module upstream.
 - *Other build types:* a new reusable workflow can reuse the `common/` actions, e.g. for Make-based or Conan-based projects.
 - *Capacity:* `runner_labels` moves teams to self-hosted pools without changing their files.
 - *Enforcement and visibility:* an org ruleset can require `CI result` on all C/C++ repos. A code search for `cpp-cmake-pipeline.yml@` shows which repo uses which version.
@@ -69,9 +69,9 @@ The developer journey as a sequence: [developer-journey.png](images/developer-jo
 
 | Asset | Version | Distribution |
 |---|---|---|
-| Reusable workflow + actions | `vX.Y.Z` (fixed) and `vX` (moves to the latest `X.y.z`), set by `release.yml` | `uses: …@v1` or `@v1.2.3` |
+| Reusable workflow + actions | `vX.Y.Z` (fixed) and `vX` (moves to the latest `X.y.z`), set by `release.yml` | `uses: ...@v1` or `@v1.2.3` |
 | Template | release tags on the template repo | "Use this template" |
-| Toolchain image | `toolchain/VERSION` → `:X.Y.Z` (never overwritten) and `:X` | GHCR, pinned in `factory.yaml` and the DevContainer |
+| Toolchain image | `toolchain/VERSION` -> `:X.Y.Z` (never overwritten) and `:X` | GHCR, pinned in `factory.yaml` and the DevContainer |
 
 **Rolling out changes without breaking repos.**
 1. Every factory-ci change needs a CODEOWNERS review and a green BVT. The BVT runs actionlint, the script tests and the real pipeline on `bvt/hello-lib`, both on the runner and in the container, using the change's own actions.
@@ -92,7 +92,7 @@ This happened for real with v1.0.1: CI found a container-only bug, the fix was t
 - CI artifacts keep the short `retentionDays` (default 14). Release builds are promoted to a long-term artifact store (e.g. Artifactory) together with their build-info and test reports.
 
 **Developer-experience metrics** (collected weekly by `platform-report.yml`, which also shows which repo uses which pipeline version).
-- **Time to first green build** for a new repo (repo creation → first green `CI result`).
+- **Time to first green build** for a new repo (repo creation -> first green `CI result`).
 - **CI feedback time** on pull requests (p50/p90 from push to `CI result`).
 - **Build success rate and flaky-test rate** on `main`.
 
@@ -101,11 +101,11 @@ This happened for real with v1.0.1: CI found a container-only bug, the fix was t
 Conceptual. It assumes no licences or hardware are available here, and that commercial tools offer command-line modes and machine-readable reports. Each item maps onto something that already exists in the pipeline.
 
 - **Cross-compilation:** one CMake toolchain file and one preset per target, plus a toolchain image per compiler version. The template already has an illustrative `cross-arm-cortex-m4` preset and toolchain file. Licensed compilers (TASKING, HighTec) would sit in images that use a licence server, run on runners inside that network. Target builds either skip host tests or run them through an emulator (`CMAKE_CROSSCOMPILING_EMULATOR`; the template's `DISCOVERY_MODE PRE_TEST` already allows that).
-- **Conan:** a `conan-install` action runs before configure with a lockfile and host/build profiles. It produces `conan_toolchain.cmake`, which presets reference. Profiles are shared centrally; lockfiles live in each repo. Binaries come from Artifactory and are promoted dev → test → release.
+- **Conan:** a `conan-install` action runs before configure with a lockfile and host/build profiles. It produces `conan_toolchain.cmake`, which presets reference. Profiles are shared centrally; lockfiles live in each repo. Binaries come from Artifactory and are promoted dev -> test -> release.
 - **Existing Make or custom builds (e.g. MTC):** instead of converting them, a repo provides `ci/build.sh`, `ci/test.sh` and `ci/package.sh`, and a second reusable workflow calls those while reusing the `common/` actions. The build system can then be migrated later, step by step.
 - **Cantata / ECU-TEST:** Cantata runs on a self-hosted pool sized to the licence count, and its results are converted to JUnit for the same test report. ECU-TEST for SIL/HIL runs on labelled runners (one runner per HIL rig), nightly or for release candidates rather than on every PR.
 - **Traceability:** `build-info.json` already links commit, preset, compiler, toolchain image, pipeline version, artifact hashes and test results, and (optionally) each requirement to the tests that verify it. Next steps:
-  - export the requirement → test → result table to the ALM tool (Polarion/codebeamer) and back-link from there
+  - export the requirement -> test -> result table to the ALM tool (Polarion/codebeamer) and back-link from there
   - signed build provenance (`actions/attest-build-provenance`)
   - storing release artifacts and their evidence together in an immutable store
 

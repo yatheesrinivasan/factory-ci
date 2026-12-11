@@ -65,10 +65,10 @@ def main():
     for r in rows:
         versions[r["version"]] = versions.get(r["version"], 0) + 1
     lines = [f"## Golden Path platform report ({owner})", "",
-             f"{len(rows)} repositories use the pipeline. Versions: " + ", ".join(f"`{v}` × {n}" for v, n in sorted(versions.items())), "",
+             f"{len(rows)} repositories use the pipeline. Versions: " + ", ".join(f"`{v}` x {n}" for v, n in sorted(versions.items())), "",
              "| Repository | Version | Last run | Success | CI time p50 / p90 | First green after creation |", "|---|---|---|---|---|---|"]
     for r in rows:
-        first = f"{r['first_green_min']} min" if r["first_green_min"] is not None else "–"
+        first = f"{r['first_green_min']} min" if r["first_green_min"] is not None else "-"
         lines.append(f"| {r['repo']} | `{r['version']}` | {r['last']} | {r['success_rate']}% ({r['runs']} runs) | "
                      f"{r['p50_s']} s / {r['p90_s']} s | {first} |")
     report = "\n".join(lines) + "\n"
