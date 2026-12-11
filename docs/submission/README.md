@@ -76,7 +76,7 @@
 
 ## Time spent
 
-Approximately **TODO-HOURS hours**.
+Approximately **8 hours** over three days.
 
 ## Use of AI assistance
 
