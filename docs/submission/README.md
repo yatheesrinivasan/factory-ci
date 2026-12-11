@@ -80,4 +80,4 @@ Approximately **8 hours** over three days.
 
 ## Use of AI assistance
 
-TODO-AI: describe honestly how AI assistance was used.
+The design decisions are mine: the overall approach (one config file per repo, a reusable pipeline, small composable actions, hooks, self-tests before each release, versioning, a shared toolchain image), the trade-offs in the ADRs, what to leave out, and which optional extras to build. They come from my experience running a shared CI platform at my current company. Also I used AI to bring up workflow syntax and documentation from my direction, and checked and debugged the workflows in CI.
