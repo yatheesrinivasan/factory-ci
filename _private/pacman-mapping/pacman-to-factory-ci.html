@@ -1,0 +1,1090 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pacman to factory-ci map</title>
+<style>
+:root{
+  --bg:#f7f6f2; --panel:#ffffff; --ink:#1d1d1b; --muted:#5f5e58; --line:#e2e0d8;
+  --pac:#7a4cc2; --pac-soft:#f1eafb; --fac:#0f7a6c; --fac-soft:#e3f4f1;
+  --accent:#b65b12; --accent-soft:#fbefe3; --code:#f2f1ec; --warn:#a33a2b; --warn-soft:#fbe9e6;
+  --b-port:#0f7a6c; --b-simpl:#2e63b8; --b-insp:#8a6a10; --b-new:#b65b12; --b-none:#6d6d6d;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#151513; --panel:#1e1e1b; --ink:#ecebe6; --muted:#a9a79e; --line:#34332e;
+    --pac:#b89af0; --pac-soft:#2a2238; --fac:#5cc9b8; --fac-soft:#16302c;
+    --accent:#f0a463; --accent-soft:#3a2a1b; --code:#262622; --warn:#f08a7a; --warn-soft:#3a1f1b;
+    --b-port:#5cc9b8; --b-simpl:#82a9ef; --b-insp:#dcc06a; --b-new:#f0a463; --b-none:#a0a0a0;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#151513; --panel:#1e1e1b; --ink:#ecebe6; --muted:#a9a79e; --line:#34332e;
+  --pac:#b89af0; --pac-soft:#2a2238; --fac:#5cc9b8; --fac-soft:#16302c;
+  --accent:#f0a463; --accent-soft:#3a2a1b; --code:#262622; --warn:#f08a7a; --warn-soft:#3a1f1b;
+  --b-port:#5cc9b8; --b-simpl:#82a9ef; --b-insp:#dcc06a; --b-new:#f0a463; --b-none:#a0a0a0;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--fac)}
+code,pre{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:.86em}
+code{background:var(--code);padding:.1em .35em;border-radius:4px;overflow-wrap:anywhere}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto;line-height:1.45;margin:.5em 0 1em}
+pre code{background:none;padding:0}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);max-width:1320px;margin:0 auto}
+nav.toc{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;padding:24px 16px;border-right:1px solid var(--line);font-size:.9rem}
+nav.toc h2{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 8px}
+nav.toc ol{list-style:none;padding:0;margin:0 0 16px}
+nav.toc li{margin:2px 0}
+nav.toc a{color:var(--ink);text-decoration:none;display:block;padding:3px 8px;border-radius:6px}
+nav.toc a:hover{background:var(--panel)}
+nav.toc .sub a{padding-left:20px;color:var(--muted);font-size:.85rem}
+main{padding:32px 40px 80px;min-width:0}
+header.hero h1{font-size:2rem;line-height:1.2;margin:0 0 8px}
+header.hero p.lead{font-size:1.1rem;color:var(--muted);max-width:820px;margin:0 0 16px}
+h2{font-size:1.45rem;margin:56px 0 12px;padding-top:8px;border-top:1px solid var(--line)}
+h3{font-size:1.15rem;margin:28px 0 8px}
+h4{font-size:1rem;margin:16px 0 6px}
+p,li{max-width:900px}
+.note{border-left:4px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0}
+.warn{border-left:4px solid var(--warn);background:var(--warn-soft);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0}
+.pill{display:inline-block;font-size:.72rem;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid currentColor;white-space:nowrap;vertical-align:middle}
+.pill.port{color:var(--b-port)} .pill.simpl{color:var(--b-simpl)} .pill.insp{color:var(--b-insp)} .pill.new{color:var(--b-new)} .pill.none{color:var(--b-none)}
+.tag-pac{color:var(--pac);font-weight:600}
+.tag-fac{color:var(--fac);font-weight:600}
+.twocol{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:12px 0}
+.side{border-radius:10px;padding:14px 16px;border:1px solid var(--line)}
+.side.pac{background:var(--pac-soft);border-color:color-mix(in srgb,var(--pac) 35%,transparent)}
+.side.fac{background:var(--fac-soft);border-color:color-mix(in srgb,var(--fac) 35%,transparent)}
+.side h4{margin-top:0}
+.side.pac h4{color:var(--pac)} .side.fac h4{color:var(--fac)}
+.side ul{padding-left:18px;margin:.3em 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin:18px 0;overflow:hidden}
+.card>summary{list-style:none;cursor:pointer;padding:14px 18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.card>summary::-webkit-details-marker{display:none}
+.card>summary::before{content:"\25B8";color:var(--muted);transition:transform .15s}
+.card[open]>summary::before{transform:rotate(90deg)}
+.card>summary .ttl{font-weight:650}
+.card .body{padding:4px 18px 18px;border-top:1px solid var(--line)}
+.files{font-size:.9rem;margin:10px 0}
+.files div{margin:3px 0}
+.files b{display:inline-block;min-width:96px}
+.analogy{font-style:italic;color:var(--muted);margin:8px 0}
+.diff{margin:8px 0 0;padding-left:18px}
+.diff li{margin:4px 0}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{position:sticky;top:0;background:var(--panel);font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+tbody tr:hover{background:var(--bg)}
+td code{font-size:.82em}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.toolbar input{flex:1 1 260px;min-width:0;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit}
+.toolbar button{padding:7px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-size:.85rem;cursor:pointer}
+.toolbar button[aria-pressed="true"]{border-color:var(--fac);color:var(--fac);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.88rem;margin:8px 0}
+.flow{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:16px 0}
+.flowcol{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.flowcol h4{margin:0 0 10px}
+.step{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:0 0 6px;background:var(--bg);font-size:.9rem}
+.step small{display:block;color:var(--muted)}
+.arrow{text-align:center;color:var(--muted);font-size:.9rem;margin:-2px 0 4px}
+.gloss{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.gloss div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.92rem}
+.gloss b{display:block;margin-bottom:4px}
+.themebtn{position:fixed;top:12px;right:12px;z-index:5;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-size:.8rem;cursor:pointer}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+.kpi div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi b{font-size:1.6rem;display:block;line-height:1.1}
+.kpi span{color:var(--muted);font-size:.85rem}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr}
+  nav.toc{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+  main{padding:20px 16px 60px}
+  .twocol,.flow{grid-template-columns:1fr}
+  header.hero h1{font-size:1.5rem}
+}
+@media print{nav.toc,.themebtn,.toolbar{display:none}.layout{display:block}.card{break-inside:avoid}details{open:true}}
+</style>
+</head>
+<body>
+<button class="themebtn" id="themeBtn" type="button">Light / dark</button>
+<div class="layout">
+<nav class="toc" aria-label="Contents">
+  <h2>Contents</h2>
+  <ol>
+    <li><a href="#start">0. Read this first</a></li>
+    <li><a href="#big">1. The big picture</a></li>
+    <li><a href="#gloss">2. Words you will see</a></li>
+    <li><a href="#flow">3. One commit, both worlds</a></li>
+    <li><a href="#table">4. Full file-by-file table</a></li>
+    <li><a href="#detail">5. Every file explained</a></li>
+    <li class="sub"><a href="#g-entry">5.1 Main pipeline</a></li>
+    <li class="sub"><a href="#g-config">5.2 Config file &amp; parser</a></li>
+    <li class="sub"><a href="#g-build">5.3 Build</a></li>
+    <li class="sub"><a href="#g-test">5.4 Test &amp; test report</a></li>
+    <li class="sub"><a href="#g-sa">5.5 Static analysis</a></li>
+    <li class="sub"><a href="#g-info">5.6 Build info / provenance</a></li>
+    <li class="sub"><a href="#g-gate">5.7 Final pass/fail &amp; hooks</a></li>
+    <li class="sub"><a href="#g-bvt">5.8 Self-test (BVT)</a></li>
+    <li class="sub"><a href="#g-unit">5.9 Script unit tests</a></li>
+    <li class="sub"><a href="#g-rel">5.10 Versioning &amp; release</a></li>
+    <li class="sub"><a href="#g-tool">5.11 Toolchain image</a></li>
+    <li class="sub"><a href="#g-report">5.12 Platform report</a></li>
+    <li class="sub"><a href="#g-gov">5.13 Ownership &amp; housekeeping</a></li>
+    <li class="sub"><a href="#g-docs">5.14 Documentation</a></li>
+    <li><a href="#diffs">6. What you changed and why</a></li>
+    <li><a href="#notin">7. Pacman parts you left out</a></li>
+    <li><a href="#qa">8. Interview-style Q&amp;A</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="hero" id="start">
+  <h1>Pacman &rarr; factory-ci: what each file does, in plain words</h1>
+  <p class="lead">Every file in <b>factory-ci</b> (your GitHub Actions C/C++ Golden Path) next to the <b>pacman</b> file or files it was modelled on. For each pair you get what the file does in pacman, what it does in factory-ci, and what changed.</p>
+  <div class="kpi">
+    <div><b>40</b><span>factory-ci files mapped (+ 2 pipeline parts)</span></div>
+    <div><b>14</b><span>areas (build, test, release&hellip;)</span></div>
+    <div><b>2</b><span>pacman worlds: Jenkins (Groovy) and its GitHub Actions port</span></div>
+  </div>
+  <div class="note"><b>How to read the colours.</b> <span class="tag-pac">Purple = pacman</span>. <span class="tag-fac">Teal = factory-ci</span>. Each mapping also has a label that says how close the two files are:
+    <div class="legend">
+      <span><span class="pill port">Direct port</span> same job, translated almost one-to-one</span>
+      <span><span class="pill simpl">Same idea, simpler</span> same purpose, much smaller</span>
+      <span><span class="pill insp">Inspired by</span> borrowed the idea, built differently</span>
+      <span><span class="pill new">New in factory-ci</span> pacman has no equivalent</span>
+      <span><span class="pill none">Assignment only</span> exists only for the Bosch submission</span>
+    </div>
+  </div>
+</header>
+
+<!-- ============================================================ -->
+<h2 id="big">1. The big picture</h2>
+
+<h3>What pacman is (in one paragraph)</h3>
+<p><b>Pacman</b> is your current company's shared CI/CD library. Product teams don't write their own pipelines. Each team adds a tiny <code>Jenkinsfile</code> that says "run the pacman C++ pipeline" (or Python, Go, Maven, and so on), plus a <code>pipeline.yaml</code> that lists what it wants: which build command, whether to run Sonar, where to publish. Pacman holds the actual steps. It is written in Groovy for Jenkins (<code>vars/*.groovy</code> + <code>src/citrix/build/**</code>). A newer port to GitHub Actions lives in <code>.github/workflows/</code> and <code>actions/</code>, and it keeps the same <code>pipeline.yaml</code> format so teams can migrate without rewriting their config.</p>
+
+<h3>What factory-ci is (in one paragraph)</h3>
+<p><b>factory-ci</b> is the same idea, made small and clean for one stack: <b>C/C++ with CMake presets on GitHub Actions</b>. A project adds a ~10-line <code>ci.yml</code> with one <code>uses:</code> line plus a <code>factory.yaml</code>. The central repo holds a <b>reusable workflow</b> (the whole pipeline) and small <b>composite actions</b> (single steps). It also has its own self-test (BVT), tag-based releases (<code>v1</code>, <code>v1.3.0</code>), a shared compiler image, and a weekly report.</p>
+
+<h3>The analogy</h3>
+<p class="analogy">Think of a restaurant chain. The <b>central kitchen</b> (pacman / factory-ci) writes the recipes and trains the cooks. Each <b>restaurant</b> (product repo) only fills in an <b>order form</b> (<code>pipeline.yaml</code> / <code>factory.yaml</code>): which dishes, how spicy, takeaway or not. Before a new recipe goes out, the central kitchen <b>cooks it in a test kitchen first</b> (BVT). Recipes have <b>edition numbers</b> (versions), so a restaurant can say "always give me the latest edition 1" or "stay on edition 1.2.0".</p>
+
+<div class="twocol">
+  <div class="side pac">
+    <h4>Pacman (Jenkins world)</h4>
+    <ul>
+      <li>Consumer adds a <code>Jenkinsfile</code>: <code>@Library('pacman') _</code> then <code>pacmanPipelineCppDocker(preBuild: {...})</code></li>
+      <li>Config: <code>pipeline.yaml</code> (very large: dozens of sections)</li>
+      <li>Engine: <code>vars/pacmanRunPipeline.groovy</code> (~2,000 lines) decides which stages run and in what order, in parallel</li>
+      <li>Stack-specific bits: <code>vars/pacmanPipelineCppDocker.groovy</code> (build, unitTest, sonar, mend, publish)</li>
+      <li>Runs on Kubernetes pods with several containers</li>
+      <li>Talks to many company systems: Artifactory, Sonar, Mend, Grafeas, Xray, Slack, telemetry</li>
+    </ul>
+  </div>
+  <div class="side fac">
+    <h4>factory-ci (GitHub Actions world)</h4>
+    <ul>
+      <li>Consumer adds <code>.github/workflows/ci.yml</code>: <code>uses: yatheesrinivasan/factory-ci/.github/workflows/cpp-cmake-pipeline.yml@v1</code></li>
+      <li>Config: <code>factory.yaml</code> (six small sections, strictly validated)</li>
+      <li>Engine: <code>cpp-cmake-pipeline.yml</code> (~220 lines): 4 jobs, with build &amp; test fanned out per CMake preset</li>
+      <li>Steps: 6 composite actions under <code>actions/common</code> and <code>actions/cpp-cmake</code></li>
+      <li>Runs on GitHub-hosted runners, optionally inside a pinned toolchain container</li>
+      <li>Needs <b>no secrets</b>; outputs stay inside GitHub (artifacts, run summary, PR annotations)</li>
+    </ul>
+  </div>
+</div>
+
+<p>In short, you took pacman's <b>architecture</b>: template pipeline + config file + modules + hooks + BVT + versioned library + telemetry. You also took the <b>GitHub Actions shape</b> of its port: a reusable workflow, composite actions, and a Python config parser that writes <code>$GITHUB_OUTPUT</code>. Then you rebuilt it small, strict and C/C++-specific.</p>
+
+<!-- ============================================================ -->
+<h2 id="gloss">2. Words you will see (plain-language glossary)</h2>
+<div class="gloss">
+  <div><b>Jenkins Shared Library</b>A Git repo of Groovy code that any Jenkins job can load with <code>@Library</code>. Each file in <code>vars/</code> becomes a command such as <code>pacmanHelm(...)</code>. This is what pacman is.</div>
+  <div><b>Reusable workflow</b>The GitHub Actions version of a "pipeline template". A whole workflow file other repos call with <code>uses: owner/repo/.github/workflows/x.yml@ref</code>. It can contain several jobs.</div>
+  <div><b>Composite action</b>A small, reusable bundle of steps (<code>action.yml</code>), used inside a job. It is like one pacman <code>vars/</code> module. It cannot define jobs, matrices or runners.</div>
+  <div><b>Job vs step</b>A <b>job</b> gets its own fresh machine (runner). <b>Steps</b> run one after another inside a job. In Jenkins terms, a job is roughly a <code>node</code>/pod and a step is a <code>sh</code> line inside a <code>stage</code>.</div>
+  <div><b>Runner / agent</b>The machine that runs the work. Jenkins calls it an <i>agent</i> or <i>node</i> (pacman uses Kubernetes pods). GitHub calls it a <i>runner</i> (<code>runs-on: ubuntu-24.04</code>).</div>
+  <div><b>Matrix</b>"Run this job once per value." factory-ci runs build &amp; test once per CMake preset (gcc-debug, clang-release&hellip;). Pacman runs parallel <i>stages</i> instead (<code>pacmanParallel</code>).</div>
+  <div><b>Hook / closure</b>A spot where the consuming team can plug in its own commands. Pacman passes Groovy closures (<code>preBuild: { ... }</code>). factory-ci and pacman's GHA port pass shell text as workflow inputs (<code>pre_build: |</code>).</div>
+  <div><b>BVT</b>Build Verification Test. The platform tests <i>itself</i> by running the real pipeline on a sample project before releasing a change. Both repos use the same name.</div>
+  <div><b>CMake preset</b>A named build recipe in <code>CMakePresets.json</code> (compiler, build type, output folder). factory-ci's contract: CI runs exactly <code>cmake --preset X</code>, the same command a developer runs.</div>
+  <div><b>JUnit XML</b>A standard test-results file format. CTest can write it, Jenkins' <code>junit</code> step reads it, and factory-ci's <code>junit_summary.py</code> reads it.</div>
+  <div><b>Build info / provenance</b>A record of "this binary came from commit X, built with compiler Y by pipeline version Z". Pacman sends it to Grafeas and Artifactory. factory-ci writes <code>build-info.json</code>.</div>
+  <div><b>SemVer and the moving major tag</b><code>v1.3.0</code> = exact version. <code>v1</code> = "latest 1.x". Consumers pick one. Pacman instead computes versions with GitVersion and consumers load a branch.</div>
+  <div><b><code>$GITHUB_OUTPUT</code> / <code>$GITHUB_STEP_SUMMARY</code></b>Special files on the runner. Writing <code>key=value</code> to the first makes a step output. Writing Markdown to the second puts a report on the run page.</div>
+  <div><b>Annotation</b><code>::error file=x,line=y::msg</code> printed by a step. GitHub shows it as a red marker on that line in the PR. factory-ci uses it for cppcheck, failed tests and config errors.</div>
+  <div><b>Pinning by SHA / digest</b>Referring to an action by its commit hash or to an image by its <code>sha256</code> digest, so nobody can swap the contents under you. Both repos pin third-party actions by SHA.</div>
+  <div><b>CODEOWNERS</b>A file that says who must review changes to which paths. Both repos have one.</div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="flow">3. One commit, both worlds: what happens step by step</h2>
+<p>A developer pushes a commit to a C/C++ project. Here is what each platform does, with the file responsible for each step.</p>
+<div class="flow">
+  <div class="flowcol">
+    <h4 class="tag-pac">Pacman (Jenkins C++ template)</h4>
+    <div class="step">1. Jenkins sees the push, runs the repo's <code>Jenkinsfile</code><small>Loads the pacman library; calls <code>pacmanPipelineCppDocker(...)</code></small></div><div class="arrow">&darr;</div>
+    <div class="step">2. Start a Kubernetes pod with containers<small><code>pacmanWithKubernetesAgent</code>, <code>defaultKubernetesContainers()</code> &rarr; <code>cpp</code> image <code>gcc9-cmake3.17-sonar</code></small></div><div class="arrow">&darr;</div>
+    <div class="step">3. Initialise: commit info, env vars, provenance record<small><code>initializeBuild.groovy</code> (creates the Grafeas build occurrence)</small></div><div class="arrow">&darr;</div>
+    <div class="step">4. Read <code>pipeline.yaml</code>, decide which stages run<small><code>pacmanYamlConfig</code> + <code>pacmanRunPipeline.getStageNames()</code></small></div><div class="arrow">&darr;</div>
+    <div class="step">5. SemVer<small><code>gitversion.groovy</code> + repo's <code>GitVersion.yml</code></small></div><div class="arrow">&darr;</div>
+    <div class="step">6. preBuild closure &rarr; Build &rarr; postBuild closure<small><code>pacmanPipelineCppDocker.build()</code>: runs <code>cpp.build.command</code> under the Sonar build-wrapper inside the container</small></div><div class="arrow">&darr;</div>
+    <div class="step">7. Unit tests<small><code>unitTest()</code>: runs each line of <code>cpp.test.commands</code></small></div><div class="arrow">&darr;</div>
+    <div class="step">8. Sonar, Mend, Snyk, OSS licence&hellip; (in parallel where allowed)<small><code>pacmanSonarRunCall</code>, <code>pacmanMend</code>&hellip;</small></div><div class="arrow">&darr;</div>
+    <div class="step">9. Publish: Docker images, Artifactory files, build info, Xray<small><code>artifactPublish()</code>, <code>pacmanStageDockerBuildPublish</code>, Artifactory build info</small></div><div class="arrow">&darr;</div>
+    <div class="step">10. Always: build notification + telemetry + build status<small><code>pacmanStageBuildNotification</code>, <code>pacmanTelemetry</code>, <code>setBuildStatus</code></small></div>
+  </div>
+  <div class="flowcol">
+    <h4 class="tag-fac">factory-ci (GitHub Actions)</h4>
+    <div class="step">1. GitHub sees the push/PR, runs the repo's <code>ci.yml</code><small>One line: <code>uses: .../cpp-cmake-pipeline.yml@v1</code></small></div><div class="arrow">&darr;</div>
+    <div class="step">2. Job <b>config</b> starts on a runner<small>Checks out the project and the factory-ci actions at <code>factory_ref</code> into <code>.factory/</code></small></div><div class="arrow">&darr;</div>
+    <div class="step">3. Read and validate <code>factory.yaml</code><small><code>parse-factory-config</code> &rarr; outputs (presets, image, test on/off&hellip;). Typos fail here.</small></div><div class="arrow">&darr;</div>
+    <div class="step">4. Job <b>build-test</b> starts, <b>once per preset</b> (matrix)<small>Optionally inside <code>factory-toolchain:1.1.0</code> (<code>container:</code>)</small></div><div class="arrow">&darr;</div>
+    <div class="step">5. pre_build hook &rarr; configure &amp; build &rarr; post_build hook<small><code>cpp-cmake/configure-build</code>: <code>cmake --preset</code>, <code>cmake --build --preset</code></small></div><div class="arrow">&darr;</div>
+    <div class="step">6. Unit tests<small><code>cpp-cmake/test</code>: <code>ctest --preset --output-junit junit.xml</code></small></div><div class="arrow">&darr;</div>
+    <div class="step">7. Test report (even if tests failed)<small><code>common/test-report</code>: summary on the run page + one annotation per failed test</small></div><div class="arrow">&darr;</div>
+    <div class="step">8. Build info + upload artifact<small><code>common/build-info</code>: <code>build-info.json</code> with commit, compiler, image, hashes, tests, requirements &rarr; <code>upload-artifact</code></small></div><div class="arrow">&darr;</div>
+    <div class="step">9. Job <b>static-analysis</b> (in parallel, if enabled)<small><code>cpp-cmake/static-analysis</code>: cppcheck, findings as PR annotations</small></div><div class="arrow">&darr;</div>
+    <div class="step">10. Job <b>CI result</b>: one green/red check for branch protection<small>Fails if any job failed or was cancelled</small></div>
+  </div>
+</div>
+<div class="note">The shape is almost identical: <b>config &rarr; version/identity &rarr; hook &rarr; build &rarr; hook &rarr; test &rarr; quality &rarr; record &rarr; always-run finish</b>. factory-ci leaves out everything that needs company infrastructure (publish, Sonar server, Mend, Xray, Slack, Grafeas). It adds what pacman's C++ template doesn't have: a matrix of presets, a strict config check, a JUnit summary, requirement traceability and a single required check.</div>
+
+<!-- ============================================================ -->
+<h2 id="table">4. Full file-by-file table</h2>
+<p>Every file in factory-ci (excluding <code>.git</code>). Type in the box to filter, or click a label to show only that kind of match.</p>
+<div class="toolbar">
+  <input id="q" type="search" placeholder="Filter, e.g. bvt, sonar, release, build-info&hellip;" aria-label="Filter table">
+  <button type="button" data-f="all" aria-pressed="true">All</button>
+  <button type="button" data-f="port" aria-pressed="false">Direct port</button>
+  <button type="button" data-f="simpl" aria-pressed="false">Simpler</button>
+  <button type="button" data-f="insp" aria-pressed="false">Inspired</button>
+  <button type="button" data-f="new" aria-pressed="false">New</button>
+  <button type="button" data-f="none" aria-pressed="false">Assignment</button>
+</div>
+<div class="tablewrap">
+<table id="map">
+<thead><tr><th>factory-ci file</th><th>Pacman file(s) it maps to</th><th>Match</th><th>One-line meaning</th><th></th></tr></thead>
+<tbody>
+<tr data-k="port"><td><code>.github/workflows/cpp-cmake-pipeline.yml</code></td><td><code>.github/workflows/pacmanPipelinePythonDocker.yml</code>, <code>.github/workflows/pacmanPipelineGoDocker.yml</code>, <code>vars/pacmanPipelineCppDocker.groovy</code>, <code>vars/pacmanRunPipeline.groovy</code></td><td><span class="pill port">Direct port</span></td><td>The whole pipeline that consumers call with one line.</td><td><a href="#c-pipeline">details</a></td></tr>
+<tr data-k="port"><td><code>actions/common/parse-factory-config/action.yml</code></td><td><code>actions/common/parse-pipeline-config/action.yml</code></td><td><span class="pill port">Direct port</span></td><td>Step wrapper: install PyYAML, run the parser, expose outputs.</td><td><a href="#c-parse">details</a></td></tr>
+<tr data-k="simpl"><td><code>actions/common/parse-factory-config/parse_config.py</code></td><td><code>actions/common/parse-pipeline-config/parse_config.py</code>, <code>vars/pacmanYamlConfig.groovy</code></td><td><span class="pill simpl">Same idea, simpler</span></td><td>Reads the config file, fills defaults, writes <code>key=value</code> outputs. Yours rejects typos.</td><td><a href="#c-parse">details</a></td></tr>
+<tr data-k="simpl"><td><code>actions/common/parse-factory-config/requirements.txt</code></td><td><code>pip install pyyaml</code> inside <code>parse-pipeline-config/action.yml</code></td><td><span class="pill simpl">Same idea, simpler</span></td><td>Pins PyYAML to an exact version.</td><td><a href="#c-parse">details</a></td></tr>
+<tr data-k="port"><td><code>actions/cpp-cmake/configure-build/action.yml</code></td><td><code>vars/pacmanPipelineCppDocker.groovy</code> &rarr; <code>build()</code>/<code>doBuild()</code>, <code>actions/python-docker/build</code>, <code>actions/go-docker/build</code>, <code>vars/pacmanDockerWrapper.groovy</code></td><td><span class="pill port">Direct port</span></td><td>Configures and compiles one preset.</td><td><a href="#c-build">details</a></td></tr>
+<tr data-k="port"><td><code>actions/cpp-cmake/test/action.yml</code></td><td><code>vars/pacmanPipelineCppDocker.groovy</code> &rarr; <code>unitTest()</code>/<code>doUnitTest()</code>, <code>actions/python-docker/unit-test/action.yml</code></td><td><span class="pill port">Direct port</span></td><td>Runs the unit tests and writes <code>junit.xml</code>.</td><td><a href="#c-test">details</a></td></tr>
+<tr data-k="insp"><td><code>actions/common/test-report/action.yml</code></td><td>Jenkins <code>junit</code> step (see <code>Jenkinsfile_build</code>), <code>vars/pacmanReportResults.groovy</code>, <code>actions/common/build-notification</code> (job summary)</td><td><span class="pill insp">Inspired by</span></td><td>Turns <code>junit.xml</code> into a readable summary + red markers.</td><td><a href="#c-report">details</a></td></tr>
+<tr data-k="insp"><td><code>actions/common/test-report/junit_summary.py</code></td><td>Same as above (Jenkins JUnit plugin does this for pacman)</td><td><span class="pill insp">Inspired by</span></td><td>The script that counts passed/failed tests.</td><td><a href="#c-report">details</a></td></tr>
+<tr data-k="insp"><td><code>actions/cpp-cmake/static-analysis/action.yml</code></td><td><code>actions/common/sonar/action.yml</code>, <code>vars/pacmanSonarRunCall.groovy</code>, <code>pacmanPipelineCppDocker.sonar()</code></td><td><span class="pill insp">Inspired by</span></td><td>Code-quality gate: cppcheck here, SonarQube in pacman.</td><td><a href="#c-sa">details</a></td></tr>
+<tr data-k="insp"><td><code>actions/common/build-info/action.yml</code></td><td><code>actions/common/upload-build-info/action.yml</code>, <code>vars/initializeBuild.groovy</code>, <code>vars/pacmanGrafeas.groovy</code></td><td><span class="pill insp">Inspired by</span></td><td>Records where the binary came from.</td><td><a href="#c-info">details</a></td></tr>
+<tr data-k="insp"><td><code>actions/common/build-info/build_info.py</code></td><td><code>actions/common/upload-build-info/publish.py</code></td><td><span class="pill insp">Inspired by</span></td><td>Builds <code>build-info.json</code> (+ requirement traceability).</td><td><a href="#c-info">details</a></td></tr>
+<tr data-k="simpl"><td><i>job</i> <code>ci-result</code> inside the pipeline</td><td><code>vars/setBuildStatus.groovy</code>, <code>vars/enforceBuildStatus.groovy</code>, <code>vars/pacmanStageBuildNotification.groovy</code></td><td><span class="pill simpl">Same idea, simpler</span></td><td>One final green/red answer.</td><td><a href="#c-gate">details</a></td></tr>
+<tr data-k="port"><td><i>inputs</i> <code>pre_build</code>, <code>post_build</code>, <code>post_test</code>, <code>post_finally</code></td><td><code>preBuild</code>/<code>postBuild</code>/<code>postTest</code>/<code>postFinally</code> closures; same-named inputs in <code>pacmanPipelinePythonDocker.yml</code></td><td><span class="pill port">Direct port</span></td><td>Places where teams add their own commands.</td><td><a href="#c-hooks">details</a></td></tr>
+<tr data-k="port"><td><code>.github/workflows/bvt.yml</code></td><td><code>Jenkinsfile</code> (stages <i>BVT Test</i> / <i>BVT Validation</i>), <code>Jenkinsfile_bvt</code>, <code>Jenkinsfile_build</code> (unit tests)</td><td><span class="pill port">Direct port</span></td><td>Self-test of the platform before a change is released.</td><td><a href="#c-bvt">details</a></td></tr>
+<tr data-k="simpl"><td><code>bvt/hello-lib/factory.yaml</code></td><td><code>bvt/bvt.yaml</code> + the <code>pipeline.yaml</code> of the C++ sample in the separate <i>pacman-bvt</i> repo; <code>yamlProperties</code> in <code>bvt/cppTemplate.groovy</code></td><td><span class="pill simpl">Same idea, simpler</span></td><td>Config of the sample project the BVT builds.</td><td><a href="#c-bvtproj">details</a></td></tr>
+<tr data-k="simpl"><td><code>bvt/hello-lib/factory-container.yaml</code></td><td><code>kubernetes: containers:</code> block in <code>bvt/cppTemplate.groovy</code></td><td><span class="pill simpl">Same idea, simpler</span></td><td>Same sample, built inside the toolchain container.</td><td><a href="#c-bvtproj">details</a></td></tr>
+<tr data-k="simpl"><td><code>bvt/hello-lib/CMakeLists.txt</code></td><td>C++ sample source in the <i>pacman-bvt</i> repo (tag used by <code>bvt/cppTemplate.groovy</code>)</td><td><span class="pill simpl">Same idea, simpler</span></td><td>Build description of the sample library.</td><td><a href="#c-bvtproj">details</a></td></tr>
+<tr data-k="new"><td><code>bvt/hello-lib/CMakePresets.json</code></td><td>(pacman's C++ sample uses one free-form <code>cpp.build.command</code>, no presets)</td><td><span class="pill new">New in factory-ci</span></td><td>Two presets (gcc / clang) so the matrix is tested.</td><td><a href="#c-bvtproj">details</a></td></tr>
+<tr data-k="simpl"><td><code>bvt/hello-lib/src/hello.c</code></td><td>sample source in <i>pacman-bvt</i></td><td><span class="pill simpl">Same idea, simpler</span></td><td>Tiny code to compile.</td><td><a href="#c-bvtproj">details</a></td></tr>
+<tr data-k="simpl"><td><code>bvt/hello-lib/include/hello/hello.h</code></td><td>sample header in <i>pacman-bvt</i></td><td><span class="pill simpl">Same idea, simpler</span></td><td>Public header of the sample.</td><td><a href="#c-bvtproj">details</a></td></tr>
+<tr data-k="simpl"><td><code>bvt/hello-lib/tests/test_hello.c</code></td><td>sample tests in <i>pacman-bvt</i></td><td><span class="pill simpl">Same idea, simpler</span></td><td>Two tests, so the test and report steps are exercised.</td><td><a href="#c-bvtproj">details</a></td></tr>
+<tr data-k="new"><td><code>bvt/hello-lib/requirements.yaml</code></td><td>none</td><td><span class="pill new">New in factory-ci</span></td><td>Requirement IDs to check traceability end to end.</td><td><a href="#c-bvtproj">details</a></td></tr>
+<tr data-k="port"><td><code>tests/test_scripts.py</code></td><td><code>test/github-actions/test_parse_config.py</code>, <code>test/vars/*Test.groovy</code> + <code>BaseLibraryTests.groovy</code>, <code>test/python/*</code></td><td><span class="pill port">Direct port</span></td><td>Unit tests for the platform's own scripts.</td><td><a href="#c-unit">details</a></td></tr>
+<tr data-k="insp"><td><code>.github/workflows/release.yml</code></td><td><code>GitVersion.yml</code>, <code>vars/gitversion.groovy</code>, <code>actions/common/gitversion</code>, <code>Jenkinsfile_build</code> (<i>Push Project Zip</i>), <code>Jenkinsfile</code> (revert/hotfix stages), <code>docs/sections/releasePipelineWithPacman.md</code></td><td><span class="pill insp">Inspired by</span></td><td>How a new version is cut and handed to consumers.</td><td><a href="#c-release">details</a></td></tr>
+<tr data-k="insp"><td><code>CHANGELOG.md</code></td><td>Conventional-commit history + <code>vars/pacmanChangelog.groovy</code> / <code>vars/pacmanReleaseNote.groovy</code></td><td><span class="pill insp">Inspired by</span></td><td>Human list of what changed in each version.</td><td><a href="#c-release">details</a></td></tr>
+<tr data-k="insp"><td><code>toolchain/Dockerfile</code></td><td><code>cpp</code> image <code>gcc9-cmake3.17-sonar</code> in <code>pacmanPipelineCppDocker.defaultKubernetesContainers()</code>, <code>vars/pacmanCreateBuildContainer.groovy</code>, <code>cpp.container</code> setting</td><td><span class="pill insp">Inspired by</span></td><td>The compiler box every build runs in.</td><td><a href="#c-tool">details</a></td></tr>
+<tr data-k="new"><td><code>toolchain/VERSION</code></td><td>(pacman images carry a tag in the name, e.g. date-stamped; no VERSION file in pacman)</td><td><span class="pill new">New in factory-ci</span></td><td>Single source of the image version.</td><td><a href="#c-tool">details</a></td></tr>
+<tr data-k="insp"><td><code>toolchain/README.md</code></td><td><code>docs/templates/pacmanPipelineCppDocker.md</code> (container parameters)</td><td><span class="pill insp">Inspired by</span></td><td>What is in the image and how versions work.</td><td><a href="#c-tool">details</a></td></tr>
+<tr data-k="insp"><td><code>.github/workflows/toolchain-image.yml</code></td><td><code>vars/pacmanStageDockerBuildPublish.groovy</code>, <code>actions/common/docker-build-publish</code>, <code>vars/pacmanCreateBuildContainer.groovy</code></td><td><span class="pill insp">Inspired by</span></td><td>Builds and publishes the toolchain image.</td><td><a href="#c-tool">details</a></td></tr>
+<tr data-k="insp"><td><code>.github/workflows/platform-report.yml</code></td><td><code>vars/pacmanTelemetry.groovy</code> + <code>src/citrix/build/telemetry/TelemetryLog.groovy</code></td><td><span class="pill insp">Inspired by</span></td><td>Weekly "who uses which version and how is CI doing".</td><td><a href="#c-report2">details</a></td></tr>
+<tr data-k="insp"><td><code>tools/platform_report.py</code></td><td>same as above</td><td><span class="pill insp">Inspired by</span></td><td>The script that builds that report from the GitHub API.</td><td><a href="#c-report2">details</a></td></tr>
+<tr data-k="port"><td><code>.github/CODEOWNERS</code></td><td><code>.github/CODEOWNERS</code></td><td><span class="pill port">Direct port</span></td><td>Who must review changes.</td><td><a href="#c-gov">details</a></td></tr>
+<tr data-k="simpl"><td><code>.gitignore</code></td><td><code>.gitignore</code></td><td><span class="pill simpl">Same idea, simpler</span></td><td>Files git should ignore.</td><td><a href="#c-gov">details</a></td></tr>
+<tr data-k="simpl"><td><code>README.md</code></td><td><code>README.md</code>, <code>docs/templates/pacmanPipelineCppDocker.md</code>, <code>docs/templates/github-actions/ci.yml</code>, <code>actions/TEMPLATE.md</code> + module READMEs</td><td><span class="pill simpl">Same idea, simpler</span></td><td>How to use the pipeline, all in one page.</td><td><a href="#c-docs">details</a></td></tr>
+<tr data-k="insp"><td><code>docs/design.md</code></td><td><code>docs/sections/pipelineTemplates.md</code>, <code>docs/sections/goldPipeline.md</code>, <code>actionslibrary/migration-plan*.md</code>, <code>CLAUDE.md</code></td><td><span class="pill insp">Inspired by</span></td><td>Architecture, scaling, governance, embedded ideas.</td><td><a href="#c-docs">details</a></td></tr>
+<tr data-k="insp"><td><code>docs/adr/0001-reusable-ci-design-and-versioning.md</code></td><td>reasoning in <code>actionslibrary/migration-plan.md</code> (reusable workflow + composite actions) and <code>docs/sections/pipelineTemplates.md</code></td><td><span class="pill insp">Inspired by</span></td><td>Why a reusable workflow + small actions + version tags.</td><td><a href="#c-docs">details</a></td></tr>
+<tr data-k="insp"><td><code>docs/adr/0002-central-template-vs-project-flexibility.md</code></td><td><code>docs/sections/pipelineTemplates.md</code>, <code>docs/templates/pacmanPipelineCommon.md</code></td><td><span class="pill insp">Inspired by</span></td><td>Why a small config file instead of copying pipelines.</td><td><a href="#c-docs">details</a></td></tr>
+<tr data-k="simpl"><td><code>docs/images/architecture-components.png</code></td><td><code>docs/images/GoldPipeline.PNG</code></td><td><span class="pill simpl">Same idea, simpler</span></td><td>Architecture picture.</td><td><a href="#c-docs">details</a></td></tr>
+<tr data-k="simpl"><td><code>docs/images/developer-journey.png</code></td><td><code>docs/images/*</code> (onboarding screenshots)</td><td><span class="pill simpl">Same idea, simpler</span></td><td>Developer-journey picture.</td><td><a href="#c-docs">details</a></td></tr>
+<tr data-k="none"><td><code>docs/submission/README.md</code></td><td>none</td><td><span class="pill none">Assignment only</span></td><td>Reviewer summary for the Bosch assignment.</td><td><a href="#c-docs">details</a></td></tr>
+<tr data-k="none"><td><code>docs/submission/evidence/ci-runs.md</code></td><td>none</td><td><span class="pill none">Assignment only</span></td><td>Links to real CI runs as proof.</td><td><a href="#c-docs">details</a></td></tr>
+<tr data-k="none"><td><code>docs/submission/evidence/local-validation.md</code></td><td>none</td><td><span class="pill none">Assignment only</span></td><td>Proof of local runs.</td><td><a href="#c-docs">details</a></td></tr>
+</tbody>
+</table>
+</div>
+<p id="count" style="color:var(--muted);font-size:.85rem"></p>
+
+<!-- ============================================================ -->
+<h2 id="detail">5. Every file explained</h2>
+<p>Each card opens to show: the files on both sides, what the pacman file does, what your factory-ci file does, an analogy, and the important differences. Click a card title to open or close it.</p>
+<div class="toolbar"><button type="button" id="openAll">Open all cards</button><button type="button" id="closeAll">Close all cards</button></div>
+
+<!-- 5.1 -->
+<h3 id="g-entry">5.1 The main pipeline (the "recipe book")</h3>
+
+<details class="card" id="c-pipeline" open>
+<summary><span class="ttl">cpp-cmake-pipeline.yml &harr; pacmanPipelineCppDocker / pacmanRunPipeline / pacmanPipelinePythonDocker.yml</span> <span class="pill port">Direct port</span></summary>
+<div class="body">
+<div class="files">
+  <div><b class="tag-fac">factory-ci</b> <code>.github/workflows/cpp-cmake-pipeline.yml</code></div>
+  <div><b class="tag-pac">pacman</b> <code>vars/pacmanPipelineCppDocker.groovy</code> (C++ template, Jenkins), <code>vars/pacmanRunPipeline.groovy</code> (the engine every template uses), <code>.github/workflows/pacmanPipelinePythonDocker.yml</code> and <code>pacmanPipelineGoDocker.yml</code> (GitHub Actions port)</div>
+</div>
+<div class="twocol">
+  <div class="side pac"><h4>What it does in pacman</h4>
+    <ul>
+      <li><code>pacmanPipelineCppDocker.call()</code> is the command a C++ team writes in its Jenkinsfile. It only says "run the generic engine on a Linux+Docker agent": <code>pacmanRunPipeline(params, this, "linux &amp;&amp; docker")</code>.</li>
+      <li>The same file supplies the C++-specific pieces the engine calls: <code>build()</code>, <code>unitTest()</code>, <code>sonar()</code>, <code>mend()</code>, <code>artifactPublish()</code>, <code>dockerBuildPublish()</code>, and the default container (<code>gcc9-cmake3.17-sonar</code>).</li>
+      <li><code>pacmanRunPipeline.groovy</code> is the big engine (~2,000 lines). <code>getStageNames()</code> works out which stages are switched on from <code>pipeline.yaml</code>, <code>getDependencies()</code> works out the order, and <code>pacmanParallel</code> runs them, in parallel where possible. It also calls each hook closure at the right moment.</li>
+      <li>The GitHub Actions port (<code>pacmanPipelinePythonDocker.yml</code>) is one long job with ~47 steps: checkout &rarr; parse config &rarr; GitVersion &rarr; hooks &rarr; build &rarr; test &rarr; Sonar &rarr; Mend &rarr; publish &rarr; build info &rarr; notification. Each step runs only if the parsed config says it should (<code>if: steps.config.outputs.X == 'true'</code>).</li>
+    </ul>
+  </div>
+  <div class="side fac"><h4>What it does in factory-ci</h4>
+    <ul>
+      <li>It is the <b>only thing a project calls</b>: <code>uses: yatheesrinivasan/factory-ci/.github/workflows/cpp-cmake-pipeline.yml@v1</code>.</li>
+      <li>It has <b>4 jobs</b> instead of one long job:
+        <ol>
+          <li><b>config</b> reads <code>factory.yaml</code> and publishes the answers as job outputs.</li>
+          <li><b>build-test</b> runs <b>once per preset</b> (<code>strategy.matrix.preset</code>), optionally inside the toolchain container (<code>container:</code>). It configures, builds, tests, reports, writes build-info and uploads the artifact.</li>
+          <li><b>static-analysis</b> runs cppcheck, in parallel with build-test, only if enabled.</li>
+          <li><b>ci-result</b> always runs and gives one final pass/fail.</li>
+        </ol></li>
+      <li>Each job first checks out <b>factory-ci itself</b> at <code>factory_ref</code> into <code>.factory/</code>, then calls <code>./.factory/actions/...</code>. This makes sure the workflow and its actions come from the same version.</li>
+      <li>Permissions are <code>contents: read</code> only. All third-party actions are pinned by commit SHA.</li>
+    </ul>
+  </div>
+</div>
+<p class="analogy">Analogy: pacman's engine is a large kitchen that can cook 20 cuisines and checks a long order form before each dish. Your pipeline is a food truck that cooks one cuisine (C/C++) very well. It cooks the same dish on several stoves at once (one per preset) and a supervisor (ci-result) checks every plate at the end.</p>
+<h4>Side by side: how a consumer calls it</h4>
+<div class="twocol">
+<pre><code># pacman (Jenkins) - consumer Jenkinsfile
+@Library('pacman') _
+pacmanPipelineCppDocker(
+  preBuild:  { params -&gt; sh 'echo before build' },
+  postBuild: { params -&gt; sh 'echo after build' }
+)
+# + pipeline.yaml with cpp.build.command etc.</code></pre>
+<pre><code># factory-ci - consumer .github/workflows/ci.yml
+jobs:
+  ci:
+    uses: yatheesrinivasan/factory-ci/.github/workflows/cpp-cmake-pipeline.yml@v1
+    with:
+      pre_build:  echo before build
+      post_build: echo after build
+# + factory.yaml with build.presets etc.</code></pre>
+</div>
+<h4>Key differences you designed in</h4>
+<ul class="diff">
+  <li><b>Jobs, not one long job.</b> Pacman's GHA port puts everything in one job. You split it so presets build in parallel on separate machines and static analysis doesn't wait for the build.</li>
+  <li><b>Matrix per preset.</b> Pacman's C++ template has one <code>cpp.build.command</code>. You have a list of presets, and each becomes its own job (<code>fail-fast: false</code>, so one failing compiler doesn't hide the others).</li>
+  <li><b>Self-checkout of actions.</b> Pacman's GHA port calls actions as <code>eng-citrix/pacman/actions/...@&lt;sha&gt;</code> (a fixed SHA inside the workflow). You check out <code>factory_ref</code> so a consumer on <code>@v1</code> automatically gets the matching <code>v1</code> actions (ADR-0001 explains the trade-off).</li>
+  <li><b>No secrets.</b> Pacman's workflow declares 18 secrets (Artifactory, Sonar, Mend, OSR, AVA&hellip;). Yours needs none.</li>
+  <li><b>Explicit timeouts and concurrency.</b> Every job has <code>timeout-minutes</code>. Pacman uses <code>pacmanTimeout</code> per stage instead.</li>
+</ul>
+</div>
+</details>
+
+<!-- 5.2 -->
+<h3 id="g-config">5.2 The config file and its parser (the "order form")</h3>
+
+<details class="card" id="c-parse">
+<summary><span class="ttl">parse-factory-config (action.yml, parse_config.py, requirements.txt) &harr; parse-pipeline-config + pacmanYamlConfig</span> <span class="pill port">Direct port</span> <span class="pill simpl">Same idea, simpler</span></summary>
+<div class="body">
+<div class="files">
+  <div><b class="tag-fac">factory-ci</b> <code>actions/common/parse-factory-config/action.yml</code>, <code>parse_config.py</code>, <code>requirements.txt</code>. Config file: <code>factory.yaml</code></div>
+  <div><b class="tag-pac">pacman</b> <code>actions/common/parse-pipeline-config/action.yml</code> (376 lines), <code>parse_config.py</code> (844 lines), <code>README.md</code>. Jenkins side: <code>vars/pacmanYamlConfig.groovy</code> + <code>getStageNames()</code>/<code>enableSonar()</code>/<code>enableMend()</code>&hellip; in <code>pacmanRunPipeline.groovy</code>. Config file: <code>pipeline.yaml</code></div>
+</div>
+<div class="twocol">
+  <div class="side pac"><h4>What it does in pacman</h4>
+    <ul>
+      <li><b>Jenkins:</b> <code>pacmanYamlConfig</code> reads <code>pipeline.yaml</code> into an <code>OverridableMap</code>. That lets values change per branch (the <code>branches:</code> matcher compares to <code>env.BRANCH_NAME</code>).</li>
+      <li>Then <code>pacmanRunPipeline</code> has many <code>enableX()</code> functions that decide whether each stage runs, for example "Sonar runs if the <code>sonar</code> key exists and <code>skipSonar</code> isn't true, on base branches or PRs".</li>
+      <li><b>GitHub Actions port:</b> <code>parse_config.py</code> copies <b>each of those conditions</b> into Python (its header lists the Groovy line numbers it mirrors). It writes dozens of outputs, such as <code>sonar_should_run=true</code> and <code>mend_project_name=...</code>, to <code>$GITHUB_OUTPUT</code>. The workflow then uses <code>if:</code> on those outputs.</li>
+      <li>It is <b>forgiving</b>. A missing file means "all defaults", a YAML error becomes a warning, and unknown keys are silently ignored. That's on purpose: thousands of existing <code>pipeline.yaml</code> files must keep working unchanged.</li>
+    </ul>
+  </div>
+  <div class="side fac"><h4>What it does in factory-ci</h4>
+    <ul>
+      <li><code>action.yml</code> sets up Python 3.12, installs the pinned PyYAML from <code>requirements.txt</code>, runs the script, and maps 12 outputs (<code>project_name</code>, <code>presets</code>, <code>toolchain_image</code>, <code>test_enabled</code>&hellip;).</li>
+      <li><code>parse_config.py</code> has one <code>DEFAULTS</code> dictionary with 6 sections. It merges your file over the defaults, then <b>checks</b>:
+        <ul>
+          <li>unknown sections or keys &rarr; error (<code>test.enabeld: unknown key</code>)</li>
+          <li>wrong types &rarr; error (<code>expected bool, got str</code>)</li>
+          <li>ranges: timeout 1&ndash;3600 s, retention 1&ndash;90 days</li>
+          <li>paths must stay inside the project (no <code>/</code> or <code>..</code>)</li>
+          <li><code>project.name</code> and at least one preset are required</li>
+        </ul></li>
+      <li>Errors are printed as <code>::error file=factory.yaml::...</code>, so GitHub shows them on the file in the PR. The job fails before anything is built.</li>
+      <li>You can run it locally: <code>python3 parse_config.py factory.yaml</code>.</li>
+    </ul>
+  </div>
+</div>
+<p class="analogy">Analogy: pacman's order form has 200 boxes, and anything it doesn't recognise is quietly ignored, because old forms must still work. Your order form has 15 boxes, and if you misspell one the cashier hands it back straight away: "<i>enabeld</i> is not a box on this form".</p>
+<h4>Side by side: the config file</h4>
+<div class="twocol">
+<pre><code># pacman pipeline.yaml (C++ template, typical)
+cpp:
+  container: gcc9-cmake3.17-sonar
+  build:
+    command: "cmake . &amp;&amp; make"
+  test:
+    commands:
+      - "ctest"
+sonar:
+  projectKey: my-lib
+  server: ...
+artifactory:
+  push:
+    artifacts:
+      - source: build/libmy.a
+        target: my-lib</code></pre>
+<pre><code># factory-ci factory.yaml
+project:
+  name: ringbuf
+build:
+  presets: [ci-gcc-debug, ci-clang-release]
+  toolchainImage: ghcr.io/.../factory-toolchain:1.1.0
+test:
+  enabled: true
+  timeoutSeconds: 300
+staticAnalysis:
+  enabled: true
+artifacts:
+  paths: [build/{preset}/libringbuf.a]
+  retentionDays: 14
+traceability:
+  requirements: requirements.yaml</code></pre>
+</div>
+<h4>Key differences</h4>
+<ul class="diff">
+  <li><b>Strict vs forgiving.</b> This is your biggest deliberate change. Pacman's parser must not break thousands of existing files. Yours is new, so it can treat <code>factory.yaml</code> as a public API and reject mistakes (ADR-0002, and the type checks added in v1.2.0).</li>
+  <li><b>No branch logic.</b> Pacman decides per branch (release branch, PR, base branches). Your pipeline runs the same on every branch and PR.</li>
+  <li><b>Dependency pinning.</b> Pacman runs <code>pip install pyyaml</code> (unpinned). You pin <code>PyYAML==6.0.2</code> in <code>requirements.txt</code>.</li>
+  <li><b>Same output mechanism.</b> Both write <code>key=value</code> lines to <code>$GITHUB_OUTPUT</code> and expose them through <code>outputs:</code> in <code>action.yml</code>. This part is copied directly.</li>
+</ul>
+</div>
+</details>
+
+<!-- 5.3 -->
+<h3 id="g-build">5.3 Build</h3>
+
+<details class="card" id="c-build">
+<summary><span class="ttl">cpp-cmake/configure-build &harr; pacmanPipelineCppDocker.build() / python-docker/build / go-docker/build</span> <span class="pill port">Direct port</span></summary>
+<div class="body">
+<div class="files">
+  <div><b class="tag-fac">factory-ci</b> <code>actions/cpp-cmake/configure-build/action.yml</code></div>
+  <div><b class="tag-pac">pacman</b> <code>vars/pacmanPipelineCppDocker.groovy</code> &rarr; <code>build()</code> and <code>doBuild()</code>; <code>vars/pacmanDockerWrapper.groovy</code> (runs a closure inside a container); GHA port: <code>actions/python-docker/build/action.yml</code>, <code>actions/go-docker/build/action.yml</code></div>
+</div>
+<div class="twocol">
+  <div class="side pac"><h4>What it does in pacman</h4>
+    <ul>
+      <li>Opens a "Build" stage (<code>pacmanStage("Build")</code>).</li>
+      <li>Records "compilation start time" on the provenance record (Grafeas).</li>
+      <li>Uses <code>pacmanDockerWrapper</code> to run inside the C++ container: it pulls the image, mounts the workspace and runs the code inside.</li>
+      <li><code>doBuild()</code> takes the single free-form <code>cpp.build.command</code> from <code>pipeline.yaml</code> and runs it under <code>build-wrapper-linux-x86-64</code>. That's Sonar's tool for watching a C/C++ compile so Sonar can analyse it later.</li>
+      <li>On error, <code>pacmanCommonCatch</code> marks the analysis as failed. In <code>finally</code> it records the end time and sends telemetry.</li>
+    </ul>
+  </div>
+  <div class="side fac"><h4>What it does in factory-ci</h4>
+    <ul>
+      <li><b>Step 1, install missing tools (runner only):</b> if <code>cmake</code> or <code>ninja</code> isn't on the machine, it apt-installs it. It tries the cached package lists first, because <code>apt-get update</code> took ~4 minutes (v1.0.1 fix). Inside the toolchain container everything is already there, so this does nothing.</li>
+      <li><b>Step 2, build:</b> exactly the developer's commands: <code>cmake --preset "$PRESET"</code> then <code>cmake --build --preset "$PRESET"</code>.</li>
+      <li>It checks the preset really wrote to <code>build/&lt;preset&gt;</code>. If not, it fails with a clear message telling you to use <code>binaryDir ${sourceDir}/build/${presetName}</code>.</li>
+      <li>Output <code>build-dir</code> is used by later steps and hooks (<code>FACTORY_BUILD_DIR</code>).</li>
+    </ul>
+  </div>
+</div>
+<p class="analogy">Analogy: pacman gives the cook a free-text instruction ("cook it however your note says") and films the process for the quality inspector (Sonar build-wrapper). factory-ci says "follow recipe card <i>bvt-gcc</i> from the project's own recipe box (CMakePresets.json)", the same card the developer uses at home.</p>
+<h4>Key differences</h4>
+<ul class="diff">
+  <li><b>Presets are the contract.</b> In pacman the team writes any shell command. In factory-ci CI runs <code>cmake --preset</code> only, so a local build and a CI build are guaranteed to be the same (ADR-0002).</li>
+  <li><b>Container is chosen at job level.</b> Pacman wraps the build in <code>pacmanDockerWrapper</code> (docker run). You set <code>container:</code> on the GitHub job, so <i>every</i> step runs in the image. That's also why v1.0.1 had to switch to <code>$GITHUB_ACTION_PATH</code>.</li>
+  <li><b>No Sonar build-wrapper.</b> You use cppcheck instead, which needs no compile capture.</li>
+</ul>
+</div>
+</details>
+
+<!-- 5.4 -->
+<h3 id="g-test">5.4 Test and test report</h3>
+
+<details class="card" id="c-test">
+<summary><span class="ttl">cpp-cmake/test &harr; pacmanPipelineCppDocker.unitTest() / python-docker/unit-test</span> <span class="pill port">Direct port</span></summary>
+<div class="body">
+<div class="files">
+  <div><b class="tag-fac">factory-ci</b> <code>actions/cpp-cmake/test/action.yml</code></div>
+  <div><b class="tag-pac">pacman</b> <code>vars/pacmanPipelineCppDocker.groovy</code> &rarr; <code>unitTest()</code>, <code>doUnitTest()</code>; GHA port: <code>actions/python-docker/unit-test/action.yml</code></div>
+</div>
+<div class="twocol">
+  <div class="side pac"><h4>What it does in pacman</h4>
+    <ul>
+      <li>Only if <code>cpp.test</code> exists in <code>pipeline.yaml</code>: open the stage "Unit &amp; Integration tests" in the C++ container.</li>
+      <li><code>doUnitTest()</code> loops over <code>cpp.test.commands</code> and runs each with <code>sh</code>. Any non-zero exit fails the stage.</li>
+      <li>The GHA port does the same: it reads a JSON list of commands and runs them either directly or in <code>docker run ... sh -c "a &amp;&amp; b"</code>.</li>
+      <li>Collecting the results (JUnit) is left to the team, for example a <code>junit</code> call in a hook.</li>
+    </ul>
+  </div>
+  <div class="side fac"><h4>What it does in factory-ci</h4>
+    <ul>
+      <li>Runs only if <code>test.enabled</code> is true (default).</li>
+      <li>One command: <code>ctest --preset "$PRESET" --output-junit junit.xml --timeout "$TIMEOUT"</code>.</li>
+      <li>Every project automatically gets <code>build/&lt;preset&gt;/junit.xml</code>, whatever test framework it uses (GoogleTest, plain C, anything registered with CTest).</li>
+      <li>A per-test timeout comes from <code>test.timeoutSeconds</code>, so a hanging test fails after N seconds instead of hanging the job.</li>
+    </ul>
+  </div>
+</div>
+<h4>Key differences</h4>
+<ul class="diff">
+  <li><b>Standard result file always produced.</b> Pacman leaves result collection to the team. factory-ci always writes JUnit, so the next step (test report) works for everyone.</li>
+  <li><b>Built-in timeout</b> instead of the team adding one.</li>
+</ul>
+</div>
+</details>
+
+<details class="card" id="c-report">
+<summary><span class="ttl">common/test-report (action.yml, junit_summary.py) &harr; Jenkins junit step / pacmanReportResults / build-notification summary</span> <span class="pill insp">Inspired by</span></summary>
+<div class="body">
+<div class="files">
+  <div><b class="tag-fac">factory-ci</b> <code>actions/common/test-report/action.yml</code>, <code>junit_summary.py</code></div>
+  <div><b class="tag-pac">pacman</b> Jenkins built-in <code>junit 'build/test-results/.../TEST-*.xml'</code> (pacman's own <code>Jenkinsfile_build</code> uses it in <code>finallyGradleRun</code>); <code>vars/pacmanReportResults.groovy</code> (sends pass/fail counts to a central test-results service); <code>actions/common/build-notification/action.yml</code> (writes a job summary in the GHA port)</div>
+</div>
+<div class="twocol">
+  <div class="side pac"><h4>What it does in pacman</h4>
+    <ul>
+      <li>In Jenkins the <b>JUnit plugin</b> does the reporting. You point it at XML files and Jenkins draws a test-result page and trend graph, and marks the build <i>UNSTABLE</i> if tests failed.</li>
+      <li><code>pacmanReportResults</code> sends <code>passTestCount</code> / <code>failTestCount</code> / <code>totalTestCount</code> to a central service for dashboards.</li>
+      <li>In the GHA port, <code>build-notification</code> writes a short pipeline summary to <code>$GITHUB_STEP_SUMMARY</code> and posts to Slack.</li>
+    </ul>
+  </div>
+  <div class="side fac"><h4>What it does in factory-ci</h4>
+    <ul>
+      <li>GitHub Actions has no built-in JUnit page, so you wrote ~50 lines of Python that do the useful part:
+        <ul>
+          <li>count total and failed test cases in <code>junit.xml</code></li>
+          <li>write "<b>Tests (bvt-gcc): passed, 2/2 tests passed</b>" (or the list of failures) to the run summary</li>
+          <li>print <code>::error title=Test failed::&lt;name&gt;</code> per failure, which shows up as a red annotation</li>
+        </ul></li>
+      <li>It <b>always exits 0</b>. The test step decides pass/fail, and this step only reports. It runs with <code>if: always()</code>, so you see the report even when tests failed.</li>
+      <li>If <code>junit.xml</code> is missing, it prints a warning instead of crashing.</li>
+    </ul>
+  </div>
+</div>
+<p class="analogy">Analogy: Jenkins has a built-in scoreboard. GitHub doesn't, so you built a small one that also writes the losing players' names on the board.</p>
+</div>
+</details>
+
+<!-- 5.5 -->
+<h3 id="g-sa">5.5 Static analysis (code quality)</h3>
+
+<details class="card" id="c-sa">
+<summary><span class="ttl">cpp-cmake/static-analysis &harr; common/sonar / pacmanSonarRunCall / pacmanPipelineCppDocker.sonar()</span> <span class="pill insp">Inspired by</span></summary>
+<div class="body">
+<div class="files">
+  <div><b class="tag-fac">factory-ci</b> <code>actions/cpp-cmake/static-analysis/action.yml</code>, the <code>static-analysis</code> job in the pipeline, and <code>staticAnalysis:</code> in <code>factory.yaml</code></div>
+  <div><b class="tag-pac">pacman</b> <code>vars/pacmanPipelineCppDocker.groovy</code> &rarr; <code>sonar()</code>; <code>vars/pacmanSonarRunCall.groovy</code>; <code>vars/sonarScanner.groovy</code>; GHA port: <code>actions/common/sonar/action.yml</code> (has a <code>cfamily-build-wrapper-output-dir</code> input for C/C++)</div>
+</div>
+<div class="twocol">
+  <div class="side pac"><h4>What it does in pacman</h4>
+    <ul>
+      <li>Runs the <b>SonarQube scanner</b> against a company Sonar server, using the build-wrapper output captured during the build (C/C++ needs that).</li>
+      <li>Sonar stores results on its server (bugs, code smells, coverage, quality gate). The pipeline can wait for the <b>quality gate</b> and fail if it is red.</li>
+      <li>Configured by the <code>sonar:</code> section of <code>pipeline.yaml</code> (<code>projectKey</code>, <code>server</code>, <code>baseBranches</code>, <code>sonarParameters</code>).</li>
+      <li>Needs a token (secret) and network access to the server.</li>
+    </ul>
+  </div>
+  <div class="side fac"><h4>What it does in factory-ci</h4>
+    <ul>
+      <li>Runs <b>cppcheck</b> (free, offline, in the toolchain image) as a separate parallel job, only if <code>staticAnalysis.enabled: true</code>.</li>
+      <li>Checks <code>warning,style,performance,portability</code> on the configured <code>paths</code> with the configured <code>includeDirs</code> and C/C++ standard.</li>
+      <li>Uses <code>--template</code> to print every finding as <code>::error file=...,line=...::</code>. GitHub then shows the finding <b>on the exact line in the PR</b>, with no server needed.</li>
+      <li><code>--error-exitcode=1</code>: any finding fails the job, and so fails <code>CI result</code>.</li>
+    </ul>
+  </div>
+</div>
+<p class="analogy">Analogy: pacman sends your homework to an external examination board (Sonar) that keeps a record of every paper. factory-ci has a strict teacher in the room (cppcheck) who writes red marks straight on the page.</p>
+<h4>Key differences</h4>
+<ul class="diff">
+  <li><b>No server and no secret.</b> This suits a public demo and air-gapped runners.</li>
+  <li><b>Stand-in.</b> Your design notes say cppcheck stands in for a qualified MISRA checker. A Sonar/CodeQL module would come later behind a <code>factory.yaml</code> switch, report-only first (design.md section 2).</li>
+</ul>
+</div>
+</details>
+
+<!-- 5.6 -->
+<h3 id="g-info">5.6 Build info / provenance ("birth certificate" of the binary)</h3>
+
+<details class="card" id="c-info">
+<summary><span class="ttl">common/build-info (action.yml, build_info.py) &harr; upload-build-info / initializeBuild / pacmanGrafeas</span> <span class="pill insp">Inspired by</span></summary>
+<div class="body">
+<div class="files">
+  <div><b class="tag-fac">factory-ci</b> <code>actions/common/build-info/action.yml</code>, <code>build_info.py</code>, plus the <i>Upload artifacts</i> step in the pipeline</div>
+  <div><b class="tag-pac">pacman</b> GHA port: <code>actions/common/upload-build-info/action.yml</code> + <code>publish.py</code> (JFrog build info). Jenkins: <code>vars/initializeBuild.groovy</code> (creates the Grafeas <i>build occurrence</i>, sets <code>GIT_COMMIT</code> and other env), <code>vars/pacmanGrafeas.groovy</code>, <code>src/citrix/build/grafeas/**</code>; Artifactory build-info upload in <code>pacmanArtifactory</code></div>
+</div>
+<div class="twocol">
+  <div class="side pac"><h4>What it does in pacman</h4>
+    <ul>
+      <li><b>Grafeas</b> (an open metadata standard) is the company's provenance store. <code>initializeBuild</code> creates a "build occurrence" at the start of every pipeline with commit, committer, message and branch. The C++ build adds compile start/end times. Failed BVTs are uploaded there too, for triage.</li>
+      <li><b>Artifactory build info</b> (<code>upload-build-info</code>): after publishing, it registers the build (name, number, URL, artifacts, environment) with Artifactory, so <b>Xray</b> can scan it and deployment tools can trace it. It also sets retention (max builds and days).</li>
+      <li>Both need servers and credentials.</li>
+    </ul>
+  </div>
+  <div class="side fac"><h4>What it does in factory-ci</h4>
+    <ul>
+      <li>Runs after each preset's build, even if tests failed. It copies the artifacts listed in <code>artifacts.paths</code> (with <code>{preset}</code> replaced) into one folder.</li>
+      <li>Writes <code>build-info.json</code> next to them with:
+        <ul>
+          <li><code>project</code>, <code>commit</code>, <code>version</code> (<code>git describe</code>), <code>preset</code></li>
+          <li><code>compiler</code>: the one actually used, read from <code>CMakeCache.txt</code></li>
+          <li><code>toolchain_image</code>, <code>pipeline_version</code> (e.g. <code>v1</code>) and <code>pipeline_commit</code> (exact factory-ci SHA, added in v1.1.1)</li>
+          <li><code>run</code> URL, <code>tests</code> {total, failed}, <code>artifacts</code> with <b>sha256</b></li>
+          <li><code>requirements</code>: each <code>REQ-...</code> linked to the tests whose name contains its ID (passed / failed / not tested). New in v1.3.0.</li>
+        </ul></li>
+      <li>The folder is uploaded as the run artifact <code>&lt;project&gt;-&lt;preset&gt;</code>, kept for <code>retentionDays</code>.</li>
+    </ul>
+  </div>
+</div>
+<p class="analogy">Analogy: pacman registers each baby at the central registry office (Grafeas / Artifactory). factory-ci staples a detailed birth certificate to the baby itself (<code>build-info.json</code> in the artifact). It lists the hospital, the doctor, the equipment and which health checks it passed.</p>
+<h4>Key differences</h4>
+<ul class="diff">
+  <li><b>File, not server.</b> Everything stays inside GitHub. The design notes describe promoting release builds and their build-info to Artifactory later.</li>
+  <li><b>More detail about <i>how</i> it was built</b>: real compiler version, image, exact pipeline commit and file hashes. Pacman's records focus on <i>who and when</i>.</li>
+  <li><b>Requirement traceability is new</b>. Pacman has no equivalent. It targets ISO 26262 / ASPICE evidence for Bosch.</li>
+</ul>
+</div>
+</details>
+
+<!-- 5.7 -->
+<h3 id="g-gate">5.7 Final pass/fail and hooks</h3>
+
+<details class="card" id="c-gate">
+<summary><span class="ttl">ci-result job &harr; setBuildStatus / enforceBuildStatus / pacmanStageBuildNotification</span> <span class="pill simpl">Same idea, simpler</span></summary>
+<div class="body">
+<div class="files">
+  <div><b class="tag-fac">factory-ci</b> job <code>ci-result</code> (name: <i>CI result</i>) at the end of <code>cpp-cmake-pipeline.yml</code></div>
+  <div><b class="tag-pac">pacman</b> <code>vars/setBuildStatus.groovy</code>, <code>vars/enforceBuildStatus.groovy</code>, <code>vars/pacmanStageBuildNotification.groovy</code> + <code>buildNotification.groovy</code>; GHA port: <code>actions/common/build-notification</code> with <code>if: always()</code></div>
+</div>
+<div class="twocol">
+  <div class="side pac"><h4>What it does in pacman</h4>
+    <ul>
+      <li>Jenkins has <b>one build</b> with one status (SUCCESS / UNSTABLE / FAILURE). <code>setBuildStatus</code> can only make it worse. <code>enforceBuildStatus</code> can force it, for example back to SUCCESS when a failure is "safe".</li>
+      <li>At the very end, the always-run notification stage posts the result (Slack via a pub/sub service) and writes a summary.</li>
+      <li>GitHub/Bitbucket see the Jenkins build as one status check on the PR.</li>
+    </ul>
+  </div>
+  <div class="side fac"><h4>What it does in factory-ci</h4>
+    <ul>
+      <li>GitHub creates <b>one check per job</b>, and with a matrix the job names change when presets change ("Build &amp; test (bvt-gcc)"&hellip;). You can't make a changing list a required check.</li>
+      <li>So <code>ci-result</code> runs <code>if: always()</code>, looks at the results of <code>config</code>, <code>build-test</code> and <code>static-analysis</code>, and fails if anything failed or was cancelled (or if build-test didn't succeed).</li>
+      <li>Branch protection then requires just one stable check name: <b>CI result</b>.</li>
+    </ul>
+  </div>
+</div>
+<p class="analogy">Analogy: Jenkins gives the whole meal one grade. GitHub grades every plate separately, so you added a head waiter who checks every plate and gives the table one thumbs-up or thumbs-down.</p>
+</div>
+</details>
+
+<details class="card" id="c-hooks">
+<summary><span class="ttl">pre_build / post_build / post_test / post_finally inputs &harr; preBuild / postBuild / postTest / postFinally closures</span> <span class="pill port">Direct port</span></summary>
+<div class="body">
+<div class="files">
+  <div><b class="tag-fac">factory-ci</b> 4 <code>workflow_call</code> inputs in <code>cpp-cmake-pipeline.yml</code>, each a step with <code>if: inputs.X != ''</code>; env <code>FACTORY_PRESET</code>, <code>FACTORY_BUILD_DIR</code></div>
+  <div><b class="tag-pac">pacman</b> Groovy closures passed to any template (handled in <code>pacmanRunPipeline.groovy</code>, e.g. <code>postFinallyExecutor</code>); the GHA port has 10 hook inputs (<code>pre_build</code>, <code>build_hook</code>, <code>post_build</code>, <code>pre_sonar</code>, <code>post_sonar</code>, <code>post_test</code>, <code>pre_upload_build_info</code>, <code>post_upload_build_info</code>, <code>post_pipeline</code>, <code>post_finally</code>)</div>
+</div>
+<div class="twocol">
+  <div class="side pac"><h4>What it does in pacman</h4>
+    <ul>
+      <li>A team passes code blocks: <code>preBuild: { params -&gt; ... }</code>. The engine calls them at the right moment, and the block receives <code>params</code> (config, version data&hellip;).</li>
+      <li>The BVT uses them too. <code>bvt/cppTemplate.groovy</code> uses <code>preBuild</code> to log in to Docker and <code>postPipeline</code> to check that the Sonar result and Docker image exist.</li>
+      <li>The GHA port turned each closure into a string input with the <b>same name in snake_case</b>, so teams recognise them.</li>
+    </ul>
+  </div>
+  <div class="side fac"><h4>What it does in factory-ci</h4>
+    <ul>
+      <li>Same naming as pacman's GHA port, with only the 4 hooks that make sense for C/C++: before build, after a successful build, after tests (also on failure), and at the very end (always).</li>
+      <li>Hooks get <code>FACTORY_PRESET</code> and <code>FACTORY_BUILD_DIR</code>, like pacman closures get <code>params</code>.</li>
+      <li>The BVT uses <code>post_build</code> to prove that hooks work and see the right build dir: <code>test -f "$FACTORY_BUILD_DIR/libhello.a"</code>.</li>
+    </ul>
+  </div>
+</div>
+<h4>Key differences</h4>
+<ul class="diff">
+  <li>Shell text instead of Groovy code, which is safer and simpler. Hooks run in the caller's repo context only.</li>
+  <li>Fewer hooks (4 instead of 10). Your design says that if many repos use the same hook, it should become a module instead.</li>
+</ul>
+</div>
+</details>
+
+<!-- 5.8 -->
+<h3 id="g-bvt">5.8 Self-test of the platform (BVT)</h3>
+
+<details class="card" id="c-bvt">
+<summary><span class="ttl">.github/workflows/bvt.yml &harr; Jenkinsfile (BVT stages) / Jenkinsfile_bvt / Jenkinsfile_build</span> <span class="pill port">Direct port</span></summary>
+<div class="body">
+<div class="files">
+  <div><b class="tag-fac">factory-ci</b> <code>.github/workflows/bvt.yml</code></div>
+  <div><b class="tag-pac">pacman</b> <code>Jenkinsfile</code> (PR/branch pipeline with stages <i>BVT Test Part1..N</i> and <i>BVT Validation</i>), <code>Jenkinsfile_bvt</code> (runs one BVT as its own job), <code>bvt/bvt.yaml</code> (list of BVTs), <code>bvt/bvtMapping.yaml</code>, <code>bvt/bvtUtil.groovy</code>, <code>bvt/failBuildVerification.groovy</code>; <code>Jenkinsfile_build</code> runs the Gradle unit tests</div>
+</div>
+<div class="twocol">
+  <div class="side pac"><h4>What it does in pacman</h4>
+    <ul>
+      <li>When someone changes pacman, the library is loaded <b>from that branch</b> (<code>library identifier: "...@origin/$BRANCH_NAME"</code>), so the BVTs test the change itself, not the released version.</li>
+      <li><code>bvt/bvt.yaml</code> lists BVT projects: which node, which script in <code>bvt/</code> (<code>cppTemplate.groovy</code>, <code>pythonTemplate.groovy</code>&hellip;), and which <b>tag of the separate pacman-bvt repo</b> to build.</li>
+      <li>The <code>Jenkinsfile</code> runs the BVTs in parallel parts, then a <i>BVT Validation</i> stage checks that each produced its expected result files (stash/unstash).</li>
+      <li>Each BVT script runs the <b>real template</b> on the sample project and then checks the outputs, e.g. that the Sonar project exists and the Docker image <code>cpp-template:v&lt;version&gt;</code> can be pulled.</li>
+      <li><code>failBuildVerification.groovy</code> checks the negative case: a failing build really fails.</li>
+      <li>Unit tests (JenkinsPipelineUnit via Gradle) run in <code>Jenkinsfile_build</code>.</li>
+    </ul>
+  </div>
+  <div class="side fac"><h4>What it does in factory-ci</h4>
+    <ul>
+      <li>Runs on every PR and push to <code>main</code>. <code>concurrency</code> cancels outdated runs.</li>
+      <li><b>Job 1, Lint + unit tests:</b> <code>actionlint</code> checks every workflow file for mistakes, then <code>python -m unittest</code> runs <code>tests/test_scripts.py</code>.</li>
+      <li><b>Job 2, Canary on the runner:</b> calls the <b>local</b> pipeline (<code>uses: ./.github/workflows/cpp-cmake-pipeline.yml</code>) on <code>bvt/hello-lib</code> with <code>factory_ref: ${{ github.sha }}</code>, so it uses the actions <b>from this exact commit</b> (the same trick as pacman loading the library from the branch). It also checks that the post_build hook sees the right folder.</li>
+      <li><b>Job 3, Canary in the toolchain container:</b> same, with <code>factory-container.yaml</code>. Added after v1.0.1 found a container-only bug.</li>
+      <li>Validation is implicit: the canaries go through every pipeline step (matrix, tests, report, cppcheck, build-info, traceability, upload, CI result), so any break turns the BVT red.</li>
+    </ul>
+  </div>
+</div>
+<p class="analogy">Analogy: before a new recipe goes to all restaurants, the central kitchen cooks it in its own test kitchen. Pacman's test kitchen is a separate building (the pacman-bvt repo) with many cuisines. Yours is a small corner of the same kitchen (<code>bvt/hello-lib</code>) where one dish is cooked twice: on the open stove and inside the standard oven (the container).</p>
+<h4>Key differences</h4>
+<ul class="diff">
+  <li><b>Sample lives in the same repo</b>, not in a separate one. That's simpler: a change and its sample project are reviewed together.</li>
+  <li><b>No result files to validate</b>. GitHub job results are the evidence.</li>
+  <li><b>Workflow linting (actionlint)</b> is new. Groovy has CodeNarc/Gradle instead.</li>
+</ul>
+</div>
+</details>
+
+<details class="card" id="c-bvtproj">
+<summary><span class="ttl">bvt/hello-lib/* &harr; bvt/cppTemplate.groovy + bvt/bvt.yaml + C++ sample in pacman-bvt</span> <span class="pill simpl">Same idea, simpler</span> <span class="pill new">partly new</span></summary>
+<div class="body">
+<div class="files">
+  <div><b class="tag-fac">factory-ci</b> <code>bvt/hello-lib/factory.yaml</code>, <code>factory-container.yaml</code>, <code>CMakeLists.txt</code>, <code>CMakePresets.json</code>, <code>src/hello.c</code>, <code>include/hello/hello.h</code>, <code>tests/test_hello.c</code>, <code>requirements.yaml</code></div>
+  <div><b class="tag-pac">pacman</b> <code>bvt/cppTemplate.groovy</code> (how the C++ BVT is run and checked), the <code>cpp-template</code> entry in <code>bvt/bvt.yaml</code>, and the C++ sample project with its <code>pipeline.yaml</code> in the separate <i>pacman-bvt</i> repo</div>
+</div>
+<h4>File by file</h4>
+<div class="tablewrap"><table>
+<thead><tr><th>factory-ci file</th><th>What it does (plain words)</th><th>Pacman counterpart</th></tr></thead>
+<tbody>
+<tr><td><code>factory.yaml</code></td><td>The sample's order form: 2 presets (gcc and clang), tests with a 60 s timeout, cppcheck on, artifact <code>libhello.a</code>, 3-day retention, traceability on. Built on the plain runner.</td><td>The sample's <code>pipeline.yaml</code> in pacman-bvt, plus the <code>yamlProperties</code> overrides that <code>cppTemplate.groovy</code> passes (project key, Docker repo&hellip;).</td></tr>
+<tr><td><code>factory-container.yaml</code></td><td>The same sample, but <code>toolchainImage: ghcr.io/.../factory-toolchain:1.1.0</code> and one preset. It catches bugs that only happen inside containers.</td><td>The <code>kubernetes: containers:</code> block in <code>cppTemplate.groovy</code> (the BVT runs in a pod with specific images).</td></tr>
+<tr><td><code>CMakeLists.txt</code></td><td>Builds a static library <code>hello</code> with <code>-Wall -Wextra -Werror</code> and one test program. Registers 2 tests named <code>ReqHello001.add</code> and <code>ReqHello002.clamp</code>. The names contain the requirement IDs, which is how traceability is tested.</td><td>The sample's build files in pacman-bvt (built through the free-form <code>cpp.build.command</code>).</td></tr>
+<tr><td><code>CMakePresets.json</code></td><td>A hidden <code>base</code> preset (Ninja, <code>build/${presetName}</code>) plus <code>bvt-gcc</code> (Debug) and <code>bvt-clang</code> (Release), each with configure, build and test presets. Two presets = the matrix gets tested.</td><td>None. Pacman's C++ template doesn't use presets.</td></tr>
+<tr><td><code>src/hello.c</code>, <code>include/hello/hello.h</code></td><td>Two tiny functions: <code>hello_add</code> and <code>hello_clamp</code>. Written to be cppcheck-clean (MISRA-style single return).</td><td>Sample source in pacman-bvt.</td></tr>
+<tr><td><code>tests/test_hello.c</code></td><td>A minimal test runner with no framework: <code>argv[1]</code> chooses <code>add</code> or <code>clamp</code>, and a non-zero exit means failure. This shows the pipeline works with <i>any</i> CTest-registered test.</td><td>Sample tests in pacman-bvt (run by <code>cpp.test.commands</code>).</td></tr>
+<tr><td><code>requirements.yaml</code></td><td>Two lines, <code>REQ-HELLO-001: ...</code> and <code>REQ-HELLO-002: ...</code>, so every BVT run proves the traceability table works end to end.</td><td>None (new).</td></tr>
+</tbody></table></div>
+<h4>How each BVT proves things</h4>
+<ul class="diff">
+  <li><b>Pacman <code>cppTemplate.groovy</code></b> runs the real <code>pacmanPipelineCppDocker</code>, then its <code>postPipeline</code> closure checks <i>outside</i> effects: did Sonar receive the analysis (HTTP call), and can the Docker image <code>cpp-template:v&lt;version&gt;</code> be pulled? Then it deletes the Sonar test project.</li>
+  <li><b>factory-ci</b> has no outside systems to check. The proof is that every step passed, plus the <code>post_build</code> check that <code>libhello.a</code> exists where the hook says it is.</li>
+</ul>
+</div>
+</details>
+
+<!-- 5.9 -->
+<h3 id="g-unit">5.9 Unit tests for the platform's own scripts</h3>
+
+<details class="card" id="c-unit">
+<summary><span class="ttl">tests/test_scripts.py &harr; test/github-actions/test_parse_config.py + test/vars/*Test.groovy</span> <span class="pill port">Direct port</span></summary>
+<div class="body">
+<div class="files">
+  <div><b class="tag-fac">factory-ci</b> <code>tests/test_scripts.py</code> (stdlib <code>unittest</code>)</div>
+  <div><b class="tag-pac">pacman</b> <code>test/github-actions/test_parse_config.py</code> (pytest, runs the parser as a subprocess), <code>test/vars/*Test.groovy</code> + <code>test/vars/BaseLibraryTests.groovy</code> + <code>test/jenkins/*.pipeline</code> (JenkinsPipelineUnit), <code>test/python/*</code></div>
+</div>
+<div class="twocol">
+  <div class="side pac"><h4>What it does in pacman</h4>
+    <ul>
+      <li><b>Groovy modules</b> are tested with JenkinsPipelineUnit. It fakes Jenkins so each <code>vars/</code> module can run in a normal unit test. The rule is one <code>test/vars/&lt;Name&gt;Test.groovy</code> plus one <code>test/jenkins/&lt;name&gt;.pipeline</code> per module.</li>
+      <li><b>The GHA parser</b> is tested by <code>test_parse_config.py</code>: it writes a temp <code>pipeline.yaml</code>, runs <code>parse_config.py</code> as a subprocess, reads the <code>GITHUB_OUTPUT</code> file and asserts flags such as <code>sonar_should_run</code>.</li>
+    </ul>
+  </div>
+  <div class="side fac"><h4>What it does in factory-ci (8 tests)</h4>
+    <ul>
+      <li><b>Config parser:</b> defaults are applied; typos and missing keys are reported; paths can't escape the project (<code>../secret</code>); wrong types and ranges are reported.</li>
+      <li><b>Test report:</b> counts 2 tests with 1 failure correctly.</li>
+      <li><b>Build info:</b> run as a subprocess (like pacman's parser test). Only <i>this</i> preset's artifact is collected, and test counts are right.</li>
+      <li><b>Traceability:</b> REQ-RB-001 passed, 002 failed, 003 not tested.</li>
+      <li><b>Platform report:</b> success rate, median time, last result and time-to-first-green from fake runs.</li>
+      <li>No pytest dependency, so it runs with plain Python and PyYAML.</li>
+    </ul>
+  </div>
+</div>
+</div>
+</details>
+
+<!-- 5.10 -->
+<h3 id="g-rel">5.10 Versioning and release</h3>
+
+<details class="card" id="c-release">
+<summary><span class="ttl">release.yml + CHANGELOG.md &harr; GitVersion.yml / gitversion / Jenkinsfile_build / release pipeline docs</span> <span class="pill insp">Inspired by</span></summary>
+<div class="body">
+<div class="files">
+  <div><b class="tag-fac">factory-ci</b> <code>.github/workflows/release.yml</code>, <code>CHANGELOG.md</code>, the "Versions" section of <code>README.md</code>, ADR-0001</div>
+  <div><b class="tag-pac">pacman</b> <code>GitVersion.yml</code> (Mainline mode; <code>feat:</code> &rarr; minor, <code>BREAKING CHANGE</code> &rarr; major), <code>pipeline.yaml</code> <code>version.tag</code> (tag <code>v*</code> on master), <code>vars/gitversion.groovy</code>, <code>actions/common/gitversion</code>, <code>Jenkinsfile_build</code> (<i>Push Project Zip</i>: <code>pacman-master-vX.Y.Z.zip</code> + <code>..._latest.zip</code>), <code>Jenkinsfile</code> (revert / hotfix stages), <code>docs/sections/releasePipelineWithPacman.md</code></div>
+</div>
+<div class="twocol">
+  <div class="side pac"><h4>What it does in pacman</h4>
+    <ul>
+      <li><b>Version number is calculated</b>: GitVersion reads commit messages (Conventional Commits) and tags to work out the next SemVer automatically. On <code>master</code> the pipeline tags <code>v&lt;version&gt;</code>.</li>
+      <li><b>Consumers pick a branch</b>, not a tag: Jenkins loads the library <code>@master</code> (stable), <code>@develop</code> or <code>@ea</code> (early access). Branch promotion is develop &rarr; ea &rarr; master.</li>
+      <li>A <b>"revert to vX.Y.Z"</b> commit message or a hotfix pushes a previous state to <code>ea</code>/<code>master</code> and posts to Slack. That's pacman's rollback.</li>
+      <li>For release Jenkins instances, the library is zipped, published to Artifactory (versioned + <code>latest</code>) and synced daily.</li>
+      <li>The <b>same GitVersion step</b> is offered to consumers (<code>gitversion.groovy</code>, <code>actions/common/gitversion</code>) to version <i>their</i> products.</li>
+    </ul>
+  </div>
+  <div class="side fac"><h4>What it does in factory-ci</h4>
+    <ul>
+      <li><b>Version number is chosen by you</b>: you push a tag <code>vX.Y.Z</code> after a green BVT on <code>main</code>.</li>
+      <li><code>release.yml</code> triggers on that tag, <b>moves the major tag</b> <code>vX</code> to the same commit (<code>git tag -f v1 ...; git push -f</code>) and creates a GitHub Release with generated notes.</li>
+      <li>Consumers choose:
+        <ul>
+          <li><code>@v1</code>: like pacman's <code>@master</code>, gets every compatible update automatically</li>
+          <li><code>@v1.3.0</code> or a SHA: frozen, updated by Renovate PRs (the second consumer repo does this)</li>
+        </ul></li>
+      <li><b>Rollback</b> = move <code>v1</code> back to the previous release tag.</li>
+      <li><code>CHANGELOG.md</code> is written by hand per version (1.0.0 &rarr; 1.3.0), explaining <i>why</i> each change is patch, minor or major.</li>
+      <li>Only this workflow has <code>contents: write</code>.</li>
+    </ul>
+  </div>
+</div>
+<p class="analogy">Analogy: pacman is a magazine where the "current issue" shelf (master) is restocked automatically and the issue number is worked out from the articles. factory-ci is a book with numbered editions. The "latest edition 1" sticker (<code>v1</code>) moves to each new printing, and libraries that want a fixed edition keep their exact copy.</p>
+<h4>Key differences</h4>
+<ul class="diff">
+  <li><b>Tags instead of branches</b> for consumers. This is the GitHub Actions convention, and it lets a repo pin exactly.</li>
+  <li><b>Manual SemVer</b> instead of GitVersion. That's fine for a small platform, and you could add GitVersion later.</li>
+  <li><b>Breaking changes = new major</b> (<code>v2</code>), with <code>v1</code> still getting fixes for a while. Pacman has a single moving master, so breaking changes are avoided instead.</li>
+</ul>
+</div>
+</details>
+
+<!-- 5.11 -->
+<h3 id="g-tool">5.11 The toolchain image (the "standard oven")</h3>
+
+<details class="card" id="c-tool">
+<summary><span class="ttl">toolchain/ (Dockerfile, VERSION, README) + toolchain-image.yml &harr; cpp container image / pacmanCreateBuildContainer / docker-build-publish</span> <span class="pill insp">Inspired by</span></summary>
+<div class="body">
+<div class="files">
+  <div><b class="tag-fac">factory-ci</b> <code>toolchain/Dockerfile</code>, <code>toolchain/VERSION</code>, <code>toolchain/README.md</code>, <code>.github/workflows/toolchain-image.yml</code></div>
+  <div><b class="tag-pac">pacman</b> <code>defaultKubernetesContainers()</code> in <code>vars/pacmanPipelineCppDocker.groovy</code> (image <code>gcc9-cmake3.17-sonar</code>), <code>cpp.container</code> / <code>cpp.kubernetesContainer</code> settings (documented in <code>docs/templates/pacmanPipelineCppDocker.md</code>), <code>vars/pacmanCreateBuildContainer.groovy</code>, <code>vars/pacmanWithKubernetesAgent.groovy</code>, <code>vars/pacmanStageDockerBuildPublish.groovy</code> / <code>actions/common/docker-build-publish</code></div>
+</div>
+<div class="twocol">
+  <div class="side pac"><h4>What it does in pacman</h4>
+    <ul>
+      <li>Builds run inside <b>pre-made container images</b> chosen per language. For C++ the default is <code>gcc9-cmake3.17-sonar</code> (GCC 9, CMake 3.17, Sonar tools). The images are built and maintained <i>outside</i> the pacman repo and pulled from the internal registry.</li>
+      <li>A team can override the image with <code>cpp.container</code> in <code>pipeline.yaml</code>.</li>
+      <li><code>pacmanCreateBuildContainer</code> can build a throw-away image on the fly from a base image plus apt packages.</li>
+      <li><code>pacmanStageDockerBuildPublish</code> builds and publishes a team's Docker images with tags <code>v&lt;version&gt;</code>, <code>branch-&lt;branch&gt;</code> and <code>latest</code>.</li>
+    </ul>
+  </div>
+  <div class="side fac"><h4>What it does in factory-ci</h4>
+    <ul>
+      <li><code>Dockerfile</code>: Ubuntu 24.04 <b>pinned by digest</b> plus GCC, Clang, CMake, Ninja, cppcheck, ccache, gdb, git, Python + PyYAML and <b>GoogleTest preinstalled</b>, so builds need no internet.</li>
+      <li><code>VERSION</code> (<code>1.1.0</code>): one place that says which image version this is.</li>
+      <li><code>toolchain-image.yml</code>: when <code>toolchain/</code> changes on <code>main</code>, it
+        <ul>
+          <li><b>refuses</b> if that version already exists (published versions are immutable)</li>
+          <li>builds it, smoke-tests the compilers, and pushes <code>:1.1.0</code>, <code>:1</code> and <code>:sha-xxxxxxx</code> to GHCR</li>
+        </ul></li>
+      <li>The <b>same image</b> is used by CI (<code>build.toolchainImage</code>) and by the developer's Dev Container, so the laptop and CI use the same compilers.</li>
+      <li><code>README.md</code> lists the tool versions and the version history.</li>
+    </ul>
+  </div>
+</div>
+<p class="analogy">Analogy: pacman cooks in ovens bought from another department. factory-ci builds its own oven, stamps a serial number on it, never re-uses a serial number, and gives the developer at home exactly the same oven.</p>
+<h4>Key differences</h4>
+<ul class="diff">
+  <li><b>Image lives with the pipeline</b> and is versioned and reviewed in the same repo (CODEOWNERS covers <code>/toolchain/</code>).</li>
+  <li><b>Reproducibility rules</b>: base pinned by digest, immutable tags, projects pin the full version. A compiler upgrade is a visible PR.</li>
+  <li><b>Local = CI</b>: pacman's images are for CI pods. Yours is also the Dev Container image.</li>
+</ul>
+</div>
+</details>
+
+<!-- 5.12 -->
+<h3 id="g-report">5.12 Platform report (who uses it, and how CI is doing)</h3>
+
+<details class="card" id="c-report2">
+<summary><span class="ttl">platform-report.yml + tools/platform_report.py &harr; pacmanTelemetry + TelemetryLog</span> <span class="pill insp">Inspired by</span></summary>
+<div class="body">
+<div class="files">
+  <div><b class="tag-fac">factory-ci</b> <code>.github/workflows/platform-report.yml</code>, <code>tools/platform_report.py</code></div>
+  <div><b class="tag-pac">pacman</b> <code>vars/pacmanTelemetry.groovy</code> (wraps every module call), <code>src/citrix/build/telemetry/TelemetryLog.groovy</code> (sends one row per call to a central telemetry endpoint), plus the company's CI metrics dashboards built on top</div>
+</div>
+<div class="twocol">
+  <div class="side pac"><h4>What it does in pacman</h4>
+    <ul>
+      <li><b>Push model:</b> every pacman module runs inside <code>pacmanTelemetry(this) { ... }</code>. When the module finishes, even on error (<code>finally</code>), <code>TelemetryLog.logMessage()</code> sends a record (module, job, result, pacman version&hellip;) to a central service.</li>
+      <li>The platform team uses those records to see which modules and versions are used where, and how often they fail. This drives deprecations and support.</li>
+      <li>Teams can switch it off with <code>SKIP_TELEMETRY</code>.</li>
+    </ul>
+  </div>
+  <div class="side fac"><h4>What it does in factory-ci</h4>
+    <ul>
+      <li><b>Pull model:</b> nothing is sent from builds. Once a week (Monday 06:00 UTC) or on demand, the report script asks the GitHub API:
+        <ul>
+          <li>which repos of this owner have a <code>ci.yml</code> that calls <code>cpp-cmake-pipeline.yml@&lt;version&gt;</code></li>
+          <li>for each of them, the last 100 completed runs on <code>main</code></li>
+        </ul></li>
+      <li>Per repo it calculates: pipeline version in use, last result, success rate, CI time p50/p90, and <b>time to first green build</b> (repo created &rarr; first successful run).</li>
+      <li>Writes <code>platform-report.md</code> / <code>.json</code>, the run summary, and an artifact. It uses only the Python standard library and read-only token permissions.</li>
+    </ul>
+  </div>
+</div>
+<p class="analogy">Analogy: pacman puts a tracker on every delivery van that phones home after each trip. factory-ci reads every restaurant's public logbook once a week and writes a summary.</p>
+<h4>Key differences</h4>
+<ul class="diff">
+  <li>No central service needed, and nothing added to every build.</li>
+  <li>The numbers are <b>developer-experience metrics</b> from your design (time to first green, feedback time, success rate), not per-module usage.</li>
+</ul>
+</div>
+</details>
+
+<!-- 5.13 -->
+<h3 id="g-gov">5.13 Ownership and housekeeping</h3>
+
+<details class="card" id="c-gov">
+<summary><span class="ttl">.github/CODEOWNERS and .gitignore &harr; the same files in pacman</span> <span class="pill port">Direct port</span></summary>
+<div class="body">
+<div class="twocol">
+  <div class="side pac"><h4>Pacman</h4>
+    <ul>
+      <li><code>.github/CODEOWNERS</code>: one line, <code>*</code> &rarr; the pacman team members. Every change needs a team review.</li>
+      <li><code>.gitignore</code>: Gradle/IDE/build outputs for a Java/Groovy project.</li>
+    </ul>
+  </div>
+  <div class="side fac"><h4>factory-ci</h4>
+    <ul>
+      <li><code>.github/CODEOWNERS</code>: <code>*</code> plus explicit lines for <code>/.github/</code>, <code>/actions/</code> and <code>/toolchain/</code>. The comment says "the platform team owns the pipeline, modules and toolchain". The explicit paths make it clear which areas are sensitive, even if more owners are added later.</li>
+      <li><code>.gitignore</code>: <code>build/</code>, <code>.factory/</code> (the actions checkout), <code>.factory-out/</code> (build-info output), and Python caches.</li>
+    </ul>
+  </div>
+</div>
+</div>
+</details>
+
+<!-- 5.14 -->
+<h3 id="g-docs">5.14 Documentation</h3>
+
+<details class="card" id="c-docs">
+<summary><span class="ttl">README, design.md, ADRs, images, submission &harr; pacman README, docs/sections, docs/templates, actions READMEs, migration plans</span> <span class="pill simpl">Same idea, simpler</span> <span class="pill insp">Inspired by</span> <span class="pill none">Assignment only</span></summary>
+<div class="body">
+<div class="tablewrap"><table>
+<thead><tr><th>factory-ci file</th><th>What it does</th><th>Pacman counterpart and how it differs</th></tr></thead>
+<tbody>
+<tr><td><code>README.md</code></td><td>One page: the one-line usage, what each job does, all workflow inputs, the full <code>factory.yaml</code> with comments, project requirements, traceability, the platform report, layout, versioning, and how to work on the repo.</td><td>Pacman's <code>README.md</code> is an index of many pages. Usage per template is in <code>docs/templates/pacmanPipelineCppDocker.md</code> (stages + parameter tables), the consumer GHA snippet in <code>docs/templates/github-actions/ci.yml</code>, and one README per action following <code>actions/TEMPLATE.md</code>. You started with module READMEs too, then merged them into one table in v1.1.0 (see CHANGELOG).</td></tr>
+<tr><td><code>docs/design.md</code></td><td>Architecture (Mermaid diagram), who owns what, security, scaling to ~100 repos, versioning, rollout, central vs local, DX metrics, embedded extension (cross-compile, Conan, Make adapter, Cantata, HIL, traceability).</td><td><code>docs/sections/goldPipeline.md</code> (the prescribed pipeline and why), <code>docs/sections/pipelineTemplates.md</code> (templates + <code>pipeline.yaml</code>: "changes are effective immediately across all repos"), <code>actionslibrary/migration-plan*.md</code> (Jenkins vs GHA architecture), and <code>CLAUDE.md</code> (layout). Yours is one focused document written for reviewers.</td></tr>
+<tr><td><code>docs/adr/0001-...</code></td><td>Decision: reusable workflow + composite actions + SemVer tags with a moving major. Lists the alternatives and the consequences (e.g. <code>factory_ref</code> must match on exact pins).</td><td>Pacman has no ADR folder. The same reasoning is spread across <code>actionslibrary/migration-plan.md</code> (reusable workflow calling composite actions; consumers add only <code>ci.yml</code>) and <code>pipelineTemplates.md</code> (why templates instead of copying).</td></tr>
+<tr><td><code>docs/adr/0002-...</code></td><td>Decision: thin template + small strict <code>factory.yaml</code>, with CMake presets as the local/CI contract. Explains what is central and what is local.</td><td><code>pipelineTemplates.md</code> and <code>docs/templates/pacmanPipelineCommon.md</code> (the common <code>pipeline.yaml</code> parameters). Pacman's answer is "a large config with many switches". Yours is "a small config + hooks + extra jobs".</td></tr>
+<tr><td><code>docs/images/architecture-components.png</code>, <code>developer-journey.png</code></td><td>Rendered pictures of the architecture and the developer's path from template to green CI.</td><td><code>docs/images/GoldPipeline.PNG</code> and the many setup screenshots in <code>docs/images/</code>.</td></tr>
+<tr><td><code>docs/submission/README.md</code></td><td>Reviewer summary: where each assignment requirement is, what works and how it was checked, the cost of optional parts, assumptions, time spent, AI use.</td><td>None. This is for the Bosch assignment only.</td></tr>
+<tr><td><code>docs/submission/evidence/ci-runs.md</code>, <code>local-validation.md</code></td><td>Links and notes proving real CI runs (green, red PR, container bug and fix) and local runs.</td><td>None. Assignment only.</td></tr>
+</tbody></table></div>
+</div>
+</details>
+
+<!-- ============================================================ -->
+<h2 id="diffs">6. What you changed from pacman, and why</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Topic</th><th class="tag-pac">Pacman</th><th class="tag-fac">factory-ci</th><th>Why the change makes sense</th></tr></thead>
+<tbody>
+<tr><td>Scope</td><td>21 pipeline templates (Java, Python, Go, .NET, C++, Helm&hellip;) and ~150 <code>vars/</code> modules</td><td>One stack: C/C++ with CMake presets</td><td>The assignment is C/C++. A small platform is easier to review, test and keep stable.</td></tr>
+<tr><td>Config validation</td><td>Forgiving: unknown keys ignored, missing file = defaults</td><td>Strict: unknown keys, wrong types and bad ranges fail with an annotation</td><td>A new platform can treat config as an API from day one. Typos are caught on the PR, not discovered weeks later.</td></tr>
+<tr><td>How the build is described</td><td>Free-form <code>cpp.build.command</code></td><td><code>cmake --preset</code> only</td><td>Local build = CI build, every time.</td></tr>
+<tr><td>Parallelism</td><td>Parallel stages in one pod (<code>pacmanParallel</code>)</td><td>Separate jobs + matrix per preset</td><td>Each compiler variant gets a clean machine and its own result.</td></tr>
+<tr><td>Required check</td><td>One Jenkins build status</td><td>Aggregating <code>CI result</code> job</td><td>Matrix job names change, so branch protection needs one stable name.</td></tr>
+<tr><td>Versioning for consumers</td><td>Branch (<code>@master</code>, <code>@develop</code>, <code>@ea</code>); GitVersion calculates numbers</td><td>Tags <code>@v1</code> (moving) or <code>@v1.3.0</code>/SHA (fixed)</td><td>The standard GitHub Actions convention, and exact pinning is possible.</td></tr>
+<tr><td>Secrets and external systems</td><td>Artifactory, Sonar, Mend, Snyk, Xray, Grafeas, Slack, telemetry</td><td>None. Everything stays inside GitHub</td><td>A public, reproducible demo. Your design notes say how secrets would be added later (explicit <code>secrets:</code> / OIDC).</td></tr>
+<tr><td>Build image</td><td>Pre-built images owned elsewhere</td><td>Own <code>toolchain/</code> with immutable versions, also used by the Dev Container</td><td>Compiler upgrades become reviewed, versioned changes, and laptops match CI.</td></tr>
+<tr><td>Provenance</td><td>Grafeas + Artifactory build info on servers</td><td><code>build-info.json</code> inside the artifact, with hashes, compiler, image, pipeline commit and requirements</td><td>Works with no servers, and adds the automotive evidence (traceability).</td></tr>
+<tr><td>Platform metrics</td><td>Push telemetry from every module call</td><td>Weekly pull report from the GitHub API</td><td>No infrastructure needed. Measures DX outcomes (time to first green, p50/p90).</td></tr>
+<tr><td>BVT sample</td><td>Separate pacman-bvt repo, pinned by tag</td><td><code>bvt/hello-lib</code> in the same repo</td><td>A change and its test sample are reviewed together.</td></tr>
+<tr><td>Hooks</td><td>10 (GHA port) / Groovy closures</td><td>4 shell hooks</td><td>Enough for C/C++. Repeated hooks should become modules.</td></tr>
+<tr><td>Supply chain</td><td>Third-party actions pinned by SHA (via an internal mirror org); PyYAML unpinned</td><td>Actions pinned by SHA, PyYAML pinned, base image pinned by digest, immutable image tags</td><td>Same idea, applied consistently.</td></tr>
+</tbody></table></div>
+
+<!-- ============================================================ -->
+<h2 id="notin">7. Pacman parts you deliberately left out</h2>
+<p>This is useful if a reviewer asks "what about X?". These are all real pacman stages or modules (most are listed in <code>pacmanPipelinePythonDocker.yml</code> or <code>pacmanRunPipeline.getStageNames()</code>). factory-ci has none of them, and your docs say where they would go.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Pacman stage / module</th><th>What it does</th><th>Where factory-ci would add it</th></tr></thead>
+<tbody>
+<tr><td>GitVersion (<code>gitversion.groovy</code>, <code>actions/common/gitversion</code>)</td><td>Calculates a SemVer for the <i>product</i> from git history</td><td>factory-ci uses <code>git describe</code> in build-info. A gitversion action could be added to <code>common/</code>.</td></tr>
+<tr><td>SonarQube</td><td>Server-side code quality + quality gate</td><td>A module behind a <code>factory.yaml</code> switch, report-only first (design.md section 2)</td></tr>
+<tr><td>Mend SCA / Mend SAST / Snyk / OSS licence analysis</td><td>Dependency vulnerabilities, licences, security scanning</td><td>"Dependency/security scanning, report-only first" (submission README, "Not done")</td></tr>
+<tr><td>Docker build &amp; publish, Artifactory publish, distribution</td><td>Publishes product images and files</td><td>Release builds promoted to Artifactory with their build-info (design.md section 2)</td></tr>
+<tr><td>Upload build info + Xray</td><td>Registers the build and scans it</td><td>Same as above. Signed provenance via <code>actions/attest-build-provenance</code> (design.md section 3)</td></tr>
+<tr><td>Helm, Terraform, Deployment, Spinnaker, AVA attestation, Cosign, Voucher</td><td>Deployment and signing for cloud services</td><td>Out of scope for an embedded C/C++ library pipeline</td></tr>
+<tr><td>Changelog / release notes generation</td><td>Auto-generated for consumer products</td><td><code>gh release create --generate-notes</code> covers factory-ci's own releases</td></tr>
+<tr><td>Build notification (Slack)</td><td>Posts the result to a chat channel</td><td>GitHub's own notifications + run summary</td></tr>
+<tr><td>Code coverage (<code>pacmanCodeCoverage</code>)</td><td>Merges and reports coverage</td><td>"No coverage gate yet" (submission README). It would be a module + preset.</td></tr>
+<tr><td>Feature flags / centralized configuration</td><td>Platform admins switch modules on or off centrally</td><td>Not needed at this size. A switch would be a new major version or a <code>factory.yaml</code> key.</td></tr>
+</tbody></table></div>
+
+<!-- ============================================================ -->
+<h2 id="qa">8. Interview-style Q&amp;A (to check your own understanding)</h2>
+
+<details class="card"><summary><span class="ttl">"Why a reusable workflow AND composite actions? Why not just one?"</span></summary><div class="body">
+<p>A <b>composite action</b> can't define jobs, a matrix, a container or <code>runs-on</code>, so with actions only, every repo would still have to put the pipeline together itself. A <b>reusable workflow</b> with everything inline would be one big file whose steps can't be reused by other pipelines (Make, Conan) or tested on their own. So: the workflow holds the <i>jobs and order</i>, and the actions hold the <i>individual steps</i>. Pacman's GHA port uses the same split (<code>.github/workflows/pacmanPipeline*.yml</code> + <code>actions/common/*</code>). See ADR-0001.</p></div></details>
+
+<details class="card"><summary><span class="ttl">"Why does the workflow check out its own repo into .factory?"</span></summary><div class="body">
+<p>A reusable workflow can't find out its own <code>@ref</code>. If it called <code>yatheesrinivasan/factory-ci/actions/x@v1</code> with a hard-coded ref, the BVT couldn't test a PR's changed actions, and exact pins would mix versions. Checking out <code>factory_ref</code> into <code>.factory/</code> and using <code>./.factory/actions/...</code> keeps the workflow and the actions from the same version. In the BVT, <code>factory_ref: ${{ github.sha }}</code> tests the exact commit. Pacman's Jenkins BVT does the same thing by loading the library <code>@origin/$BRANCH_NAME</code>.</p></div></details>
+
+<details class="card"><summary><span class="ttl">"What bug did real CI find, and how did the platform handle it?"</span></summary><div class="body">
+<p>In container jobs, <code>${{ github.action_path }}</code> pointed to a path on the runner host that doesn't exist inside the container, so test-report and build-info failed. The fix was to use <code>$GITHUB_ACTION_PATH</code> (the shell variable is correct inside the container). It shipped as v1.0.1, moving <code>v1</code>. The template repo on <code>@v1</code> got the fix without any change of its own, and the BVT gained a container canary (<code>factory-container.yaml</code>) so the bug can't come back.</p></div></details>
+
+<details class="card"><summary><span class="ttl">"How is your factory.yaml different from pacman's pipeline.yaml, and why?"</span></summary><div class="body">
+<p>pipeline.yaml is large and forgiving, because it has to support many stacks and thousands of existing files, and it has branch-dependent logic. factory.yaml has six sections, is validated strictly (unknown keys, types, ranges, safe paths), and has no branch logic. Its keys are treated as a public API: removing or renaming one, or making the checks stricter in a way that breaks working repos, is a new major version. The v1.2.0 type checks were a <i>minor</i> release only because they reject values that could never have worked.</p></div></details>
+
+<details class="card"><summary><span class="ttl">"How would you add Sonar or Mend like pacman has?"</span></summary><div class="body">
+<p>As a new composite action (e.g. <code>actions/common/sonar</code>, similar to pacman's) plus a new <code>factory.yaml</code> section (e.g. <code>sonar: {enabled, projectKey}</code>) handled in <code>parse_config.py</code>, and a step or job in the pipeline with <code>if:</code> on the new output. Secrets would be passed as explicit <code>secrets:</code> or via OIDC, never to fork PRs. It would start report-only in a minor release and become a required gate only in the next major.</p></div></details>
+
+<details class="card"><summary><span class="ttl">"What is the equivalent of pacman's telemetry in your design?"</span></summary><div class="body">
+<p><code>platform-report.yml</code>. Pacman pushes a telemetry record from every module call. factory-ci pulls once a week from the GitHub API: which repos call the pipeline, at which version, success rate, p50/p90 CI time and time to first green. Platform owners get the same kind of answers (adoption, versions in use for deprecations, health) without a central service.</p></div></details>
+
+<p style="margin-top:48px;color:var(--muted);font-size:.85rem">Generated from the factory-ci working tree (v1.3.0 + docs tidy-up) and the local pacman checkout. File paths are relative to each repo root. Personal study notes.</p>
+</main>
+</div>
+
+<script>
+(function(){
+  var root=document.documentElement, btn=document.getElementById('themeBtn');
+  try{var saved=localStorage.getItem('pfmap-theme'); if(saved) root.setAttribute('data-theme',saved);}catch(e){}
+  btn.addEventListener('click',function(){
+    var cur=root.getAttribute('data-theme');
+    if(!cur){cur=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}
+    var next=cur==='dark'?'light':'dark';
+    root.setAttribute('data-theme',next);
+    try{localStorage.setItem('pfmap-theme',next);}catch(e){}
+  });
+
+  var q=document.getElementById('q'), rows=[].slice.call(document.querySelectorAll('#map tbody tr'));
+  var btns=[].slice.call(document.querySelectorAll('.toolbar button[data-f]')), kind='all', count=document.getElementById('count');
+  function apply(){
+    var t=q.value.trim().toLowerCase(), n=0;
+    rows.forEach(function(r){
+      var ok=(kind==='all'||r.getAttribute('data-k')===kind)&&(!t||r.textContent.toLowerCase().indexOf(t)>-1);
+      r.style.display=ok?'':'none'; if(ok)n++;
+    });
+    count.textContent='Showing '+n+' of '+rows.length+' rows';
+  }
+  q.addEventListener('input',apply);
+  btns.forEach(function(b){b.addEventListener('click',function(){
+    kind=b.getAttribute('data-f');
+    btns.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false');});
+    apply();
+  });});
+  apply();
+
+  var cards=[].slice.call(document.querySelectorAll('details.card'));
+  document.getElementById('openAll').addEventListener('click',function(){cards.forEach(function(c){c.open=true;});});
+  document.getElementById('closeAll').addEventListener('click',function(){cards.forEach(function(c){c.open=false;});});
+  document.querySelectorAll('a[href^="#c-"]').forEach(function(a){
+    a.addEventListener('click',function(){var d=document.querySelector(a.getAttribute('href')); if(d) d.open=true;});
+  });
+  window.addEventListener('beforeprint',function(){cards.forEach(function(c){c.open=true;});});
+})();
+</script>
+</body>
+</html>
